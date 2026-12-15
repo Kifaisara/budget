@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 .band::after{content:"";position:absolute;right:-60px;top:-40px;width:520px;height:120px;border-bottom:6px solid #f2c230;border-radius:0 0 50% 50%;transform:rotate(-8deg);opacity:.9;pointer-events:none}
 .band main{position:relative;z-index:1}.band h1{display:flex;align-items:center;gap:10px}.band h1 svg{width:26px;height:26px}
 .nav{border-top:1px solid #ffffff2a;padding-top:6px}.nav button{background:transparent;border:0;color:#fff;display:flex;align-items:center;gap:6px;font-weight:600;padding:6px 14px;border-radius:10px;min-height:38px}
-.nav button svg{width:18px;height:18px;stroke:#f2c230;fill:none;stroke-width:2}.nav button.on{background:linear-gradient(#ffd75a,#f0b81e);color:#071c47}.nav button.on svg{stroke:#071c47}
+.nav button svg{width:18px;height:18px;stroke:#f2c230;fill:none;stroke-width:2}.nav button.on{background:linear-gradient(#ffd75a,#f0b81e);color:#071c47}.nav button[data-v=tab]{font-size:19px;font-weight:800;letter-spacing:.5px;background:#ffffff1f;border:1px solid #f2c23088;margin-right:10px}.nav button[data-v=tab].on{background:linear-gradient(#ffd75a,#f0b81e)}.nav button.on svg{stroke:#071c47}
 .band #mois{border-radius:12px;font-weight:600}.kpis{color:#dfe8ff}</style>
 <header class="band"><main>
 <div class="bar" style="justify-content:space-between"><h1 id="titre"><svg viewBox="0 0 24 24" fill="none" stroke="#f2c230" stroke-width="2.4"><path d="M4 20V14M9 20V10M14 20V6M19 20V3"/></svg>Budget &amp; Trésorerie</h1>
@@ -134,7 +134,7 @@ $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes'
 
 const FIXE=['Cantine','Bus scolaire','Frais de cours','Ecolage','Connection','Tenue + Boky','Fitaovana'];
 const cat=x=>x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'prj':(x.groupe==='Charges fixes'||FIXE.includes(x.nom))?'fix':'var';
-const RUB=[['tab','Tableau'],['enc','Encaissements'],['var','Charges variables'],['fix','Charges fixes'],['remb','Remboursements'],['prj','Projets']];
+const RUB=[['tab','BUDGET'],['enc','Encaissements'],['var','Charges variables'],['fix','Charges fixes'],['remb','Remboursements'],['prj','Projets']];
 const ICO={tab:'<path d="M3 11l9-7 9 7v9H3z"/>',enc:'<path d="M12 19V5M5 12l7-7 7 7"/>',var:'<path d="M3 17l6-6 4 4 8-8"/>',fix:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',remb:'<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 10v9M15 10v9M3 21h18"/>',prj:'<path d="M9 4h6v3H9zM6 6H5v15h14V6h-1M9 14l2 2 4-4"/>'};
 const GRP={enc:['recette','Revenus'],var:['depense','Charges variables'],fix:['depense','Charges fixes'],remb:['depense','Remboursements'],prj:['depense','Construction']};
 let vue='tab';
