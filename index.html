@@ -73,7 +73,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 <div class="scroll"><table class="gr"><thead id="rh"></thead><tbody id="rb"></tbody><tfoot id="rf"></tfoot></table></div>
 <div class="ft"><form class="add" id="np"><input id="npn" placeholder="+ Nouveau poste…" required><button>Ajouter le poste</button></form>
 <div class="tot"><div id="tl">Total prévu (13 mois)</div><b id="tp">–</b></div></div>
-<p id="rmsg" style="margin:6px 0 0"></p><small>Saisie enregistrée dès que vous quittez la case. ILOA Boutique, Partners et CODE BAR (réel) se mettent à jour seuls chaque nuit.</small></section>
+<p id="rmsg" style="margin:6px 0 0"></p><small>Saisie enregistrée dès que vous quittez la case. La marge CODE BAR se met à jour seule chaque heure.</small></section>
 </div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -165,7 +165,8 @@ $('rb').addEventListener('click',async e=>{const id=e.target.closest('[data-d]')
   const nom=postes.find(x=>x.id==id)?.nom;if(!confirm('Supprimer le poste « '+nom+' » ? Ses montants passés restent conservés.'))return;
   const {error}=await sb.from('postes').update({actif:false}).eq('id',id);$('rmsg').textContent=error?'Erreur : '+error.message:'Poste supprimé.';charger()});
 $('np').addEventListener('submit',async e=>{e.preventDefault();const [type,groupe]=GRP[vue];
-  const {error}=await sb.from('postes').insert({nom:$('npn').value.trim(),type,groupe,ordre:99});$('rmsg').textContent=error?'Erreur : '+error.message:'Poste ajouté.';$('npn').value='';charger()});
+  const nom=$('npn').value.trim();const {data:ex}=await sb.from('postes').select('id').eq('nom',nom).maybeSingle();
+  const {error}=ex?await sb.from('postes').update({type,groupe,actif:true}).eq('id',ex.id):await sb.from('postes').insert({nom,type,groupe,ordre:99});$('rmsg').textContent=error?'Erreur : '+error.message:'Poste ajouté.';$('npn').value='';charger()});
 function finMois(m){const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
 $('mois').addEventListener('change',charger);
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('msg').textContent='Connexion…';
