@@ -117,20 +117,15 @@ async function plan(){
   $('si').value=si||'';
   const det={};for(const x of v||[]){if(x.groupe==='Solde')continue;const n=+x.reel?+x.reel:+x.prevu;(det[x.poste_id]??={})[x.mois]=n}
   const c=n=>n?Math.round(n).toLocaleString('fr-FR'):'–', sum=(ps,m)=>ps.reduce((t,p)=>t+((det[p.id]||{})[m]||0),0);
-  const R=postes.filter(p=>p.type==='recette'), D=postes.filter(p=>p.type==='depense'&&!['Construction','Remboursements'].includes(p.groupe)),
-    RB=postes.filter(p=>p.groupe==='Remboursements'), I=postes.filter(p=>p.groupe==='Construction');
+  const R=postes.filter(p=>cat(p)==='enc'),V=postes.filter(p=>cat(p)==='var'),F=postes.filter(p=>cat(p)==='fix'),RB=postes.filter(p=>cat(p)==='remb'),I=postes.filter(p=>cat(p)==='prj');
   $('per').textContent='Période : '+MOIS[+ms[0].slice(5,7)-1]+' '+ms[0].slice(0,4)+' – '+MOIS[+ms[12].slice(5,7)-1]+' '+ms[12].slice(0,4);
   $('ph').innerHTML='<tr><th>Rubriques</th>'+ms.map(m=>`<th>${MOIS[+m.slice(5,7)-1]}-${m.slice(2,4)}</th>`).join('')+'</tr>';
   const L=(t,a,cl='')=>`<tr class="${cl}"><td>${esc(t)}</td>${a.map(n=>`<td class="${n<0?'neg':''}">${c(n)}</td>`).join('')}</tr>`;
-  const ini=[],fin=[];let solde=si;
-  for(const m of ms){ini.push(solde);solde+=sum(R,m)-sum(D,m)-sum(RB,m)-sum(I,m);fin.push(solde)}
-  const row=ps=>ms.map(m=>sum(ps,m)), neg=a=>a.map(n=>-n), det1=(ps,sg)=>ps.map(p=>{const a=ms.map(m=>(det[p.id]||{})[m]||0);return a.some(Boolean)?L(p.nom,sg<0?neg(a):a,'det'):''}).join('');
-  const totD=ms.map(m=>-(sum(D,m)+sum(RB,m)+sum(I,m)));
-  $('pb').innerHTML=L('Solde début de période',ini,'ini')
-    +L('Encaissements (entrées)',row(R),'enc')+det1(R,1)
-    +L('Décaissements (sorties)',neg(row(D)),'dec')+det1(D,-1)
-    +L('Remboursements',neg(row(RB)),'dec')+det1(RB,-1)
-    +L('Investissements (projets)',neg(row(I)),'inv')+det1(I,-1)
+  const row=ps=>ms.map(m=>sum(ps,m)),neg=a=>a.map(n=>-n),ini=[],fin=[];let solde=si;
+  for(const m of ms){ini.push(solde);solde+=sum(R,m)-sum(V,m)-sum(F,m)-sum(RB,m)-sum(I,m);fin.push(solde)}
+  const totD=ms.map(m=>-(sum(V,m)+sum(F,m)+sum(RB,m)+sum(I,m)));
+  $('pb').innerHTML=L('Solde début de période',ini,'ini')+L('Encaissements',row(R),'enc')
+    +L('Charges variables',neg(row(V)),'det')+L('Charges fixes',neg(row(F)),'det')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?L('Remboursements',neg(row(RB)),'det'):'')+L('Investissements',neg(row(I)),'det')
     +L('Total décaissements',totD,'dec')+L('Solde final de période',fin,'fin');
 }
 $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
