@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 <section id="rub" class="hid"><h2 id="rt"></h2><div class="scroll"><table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th></tr></thead><tbody id="rb"></tbody></table></div>
 <p id="rmsg"></p><form class="add" id="np"><input id="npn" placeholder="Nouveau poste" required><button>Ajouter le poste</button></form>
 <small>Les montants s'enregistrent dès que vous quittez la case. ILOA Boutique, Partners et CODE BAR (réel) se mettent à jour seuls chaque nuit.</small></section>
-<div id="app" class="hid"><table><tbody id="tb"></tbody></table><ul id="ul"></ul><select id="ap"></select></div></div></main>
+</div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>{
@@ -62,30 +62,26 @@ const fmt=n=>Math.round(n).toLocaleString('fr-FR')+' Ar';
 let postes=[];
 const now=new Date(), pad=n=>String(n).padStart(2,'0');
 $('mois').value=now.getFullYear()+'-'+pad(now.getMonth()+1);
-function show(logged){$('nav').classList.toggle('hid',!logged);$('plan').classList.toggle('hid',!logged);$('login').classList.toggle('hid',logged);$('app').classList.toggle('hid',!logged);$('out').classList.toggle('hid',!logged)}
+function show(logged){$('nav').classList.toggle('hid',!logged);$('plan').classList.toggle('hid',!logged);$('login').classList.toggle('hid',logged);$('out').classList.toggle('hid',!logged)}
 async function charger(){
   const m=$('mois').value+'-01';
   const [{data:p,error:e1},{data:v},{data:mv}]=await Promise.all([
     sb.from('postes').select('*').eq('actif',true).order('ordre'),
     sb.from('v_mensuel').select('*').eq('mois',m),
     sb.from('mouvements').select('id,jour,montant,note,poste_id').eq('source','manuel').gte('jour',m).lt('jour',finMois(m)).order('jour',{ascending:false})]);
-  if(e1||!p.length){$('tb').innerHTML='<tr><td colspan="4">Accès non autorisé pour ce compte. Identifiant non autorisé.</td></tr>';return}
+  if(e1||!p.length){$('pb').innerHTML='<tr><td>Accès non autorisé pour ce compte.</td></tr>';return}
   postes=p; plan(); if(vue!=='tab')rub(); nav(); const byId=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));
-  $('ap').innerHTML=p.map(x=>`<option value="${x.id}">${esc(x.nom)}</option>`).join('');
   let R=0,D=0,Rp=0,Dp=0,html='',g='';
   for(const x of p){const s=byId[x.id]||{prevu:0,reel:0};const pr=+s.prevu,re=+s.reel;
     if(x.type==='recette'){R+=re;Rp+=pr}else{D+=re;Dp+=pr}
     if(x.groupe!==g){g=x.groupe;html+=`<tr class="grp"><td colspan="4">${esc(g)}</td></tr>`}
     const ec=x.type==='recette'?re-pr:pr-re;
     html+=`<tr><td>${esc(x.nom)}</td><td>${pr?fmt(pr):''}</td><td>${re?fmt(re):''}</td><td class="${ec<0?'neg':'pos'}">${pr||re?fmt(ec):''}</td></tr>`}
-  $('tb').innerHTML=html;
   const K={enc:[0,0],var:[0,0],fix:[0,0],remb:[0,0],prj:[0,0]};
   for(const x of p){const s2=byId[x.id]||{prevu:0,reel:0};const k=x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'prj':(x.groupe==='Charges fixes'||FIXE.includes(x.nom))?'fix':'var';K[k][0]+=+s2.reel;K[k][1]+=+s2.prevu}
   const so=[K.enc[0]-K.var[0]-K.fix[0]-K.remb[0]-K.prj[0],K.enc[1]-K.var[1]-K.fix[1]-K.remb[1]-K.prj[1]];
   $('kp').innerHTML=[['Encaissements',K.enc],['Charges variables',K.var],['Charges fixes',K.fix],['Remboursements',K.remb],['Projets',K.prj],['Solde du mois',so]]
     .map(([t,v])=>`<div>${t}<span class="big">${fmt(v[0])}</span><small>Prévu ${fmt(v[1])}</small></div>`).join('');
-  const nom=Object.fromEntries(p.map(x=>[x.id,x.nom]));
-  $('ul').innerHTML=(mv||[]).map(x=>`<li><span>${esc(x.jour)} · ${esc(nom[x.poste_id])}${x.note?' · '+esc(x.note):''}</span><span>${esc(fmt(x.montant))} <button class="alt" data-del="${esc(x.id)}" aria-label="Supprimer">✕</button></span></li>`).join('')||'<li>Aucune saisie.</li>';
 }
 
 var MOIS_=0;const MOIS=['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
