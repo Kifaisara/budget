@@ -19,13 +19,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 @media(max-width:600px){table{font-size:13px}}
 </style></head><body>
 
-<style>.band{background:var(--g);color:#fff}.band main{display:grid;gap:6px;padding-block:10px}.band h1{font-size:24px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpis{font-size:13px}.kpis div{border-top:1px solid #ffffff44;padding-top:4px}.big{font-size:18px;display:inline;margin-left:6px}.kpis small{margin-left:6px;opacity:.8}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.band select,.band input{background:#fff;color:#0b0b10;border:0}</style>
+<style>.band{background:var(--g);color:#fff}.band main{display:grid;gap:6px;padding-block:10px}.band h1{font-size:24px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 12px}.kpis{font-size:13px}.kpis div{border-top:1px solid #ffffff44;padding-top:4px}.big{font-size:18px;display:inline;margin-left:6px}.kpis small{margin-left:6px;opacity:.8}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.band select,.band input{background:#fff;color:#0b0b10;border:0}</style>
 <header class="band"><main>
 <div class="bar" style="justify-content:space-between"><h1 id="titre">Budget familial</h1>
 <div class="bar"><input type="month" id="mois" aria-label="Mois"><button class="alt hid" id="out" style="color:#fff;border-color:#ffffff88">Déconnexion</button></div></div>
-<div class="kpis"><div>Recettes réelles<div class="big" id="kR">–</div><small id="kRp"></small></div>
-<div>Dépenses réelles<div class="big" id="kD">–</div><small id="kDp"></small></div>
-<div>Solde du mois<div class="big" id="kS">–</div><small id="kSp"></small></div></div>
+<div class="kpis" id="kp"></div>
 </main></header>
 
 <style>#login{max-width:420px;margin:40px auto;display:grid;gap:12px}#msg{min-height:1.5em}</style>
@@ -86,9 +84,12 @@ async function charger(){
     const ec=x.type==='recette'?re-pr:pr-re;
     html+=`<tr><td>${esc(x.nom)}</td><td>${pr?fmt(pr):''}</td><td>${re?fmt(re):''}</td><td class="${ec<0?'neg':'pos'}">${pr||re?fmt(ec):''}</td></tr>`}
   $('tb').innerHTML=html;
-  $('kR').textContent=fmt(R);$('kRp').textContent='Prévu '+fmt(Rp);
-  $('kD').textContent=fmt(D);$('kDp').textContent='Prévu '+fmt(Dp);
-  $('kS').textContent=fmt(R-D);$('kSp').textContent='Prévu '+fmt(Rp-Dp);
+  const FIXE=['Cantine','Bus scolaire','Frais de cours','Ecolage','Connection','Tenue + Boky','Fitaovana'];
+  const K={enc:[0,0],var:[0,0],fix:[0,0],remb:[0,0],prj:[0,0]};
+  for(const x of p){const s2=byId[x.id]||{prevu:0,reel:0};const k=x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'prj':FIXE.includes(x.nom)?'fix':'var';K[k][0]+=+s2.reel;K[k][1]+=+s2.prevu}
+  const so=[K.enc[0]-K.var[0]-K.fix[0]-K.remb[0]-K.prj[0],K.enc[1]-K.var[1]-K.fix[1]-K.remb[1]-K.prj[1]];
+  $('kp').innerHTML=[['Encaissements',K.enc],['Charges variables',K.var],['Charges fixes',K.fix],['Remboursements',K.remb],['Projets',K.prj],['Solde du mois',so]]
+    .map(([t,v])=>`<div>${t}<span class="big">${fmt(v[0])}</span><small>Prévu ${fmt(v[1])}</small></div>`).join('');
   const nom=Object.fromEntries(p.map(x=>[x.id,x.nom]));
   $('ul').innerHTML=(mv||[]).map(x=>`<li><span>${esc(x.jour)} · ${esc(nom[x.poste_id])}${x.note?' · '+esc(x.note):''}</span><span>${esc(fmt(x.montant))} <button class="alt" data-del="${esc(x.id)}" aria-label="Supprimer">✕</button></span></li>`).join('')||'<li>Aucune saisie.</li>';
 }
