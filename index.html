@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 <section id="plan" class="hid"><div class="hd"><h2>Budget de trésorerie <span style="font-weight:400">(en Ar)</span></h2><small id="per"></small></div>
 <div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis" style="color:#14213d">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
 <div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div></section>
-<style>#rub{max-width:1000px;margin:12px auto;background:#fff;color:#14213d;border-radius:18px;box-shadow:0 8px 28px #071c4722;padding:18px}
+<style>#rub{max-width:none;margin:12px auto;background:#fff;color:#14213d;border-radius:18px;box-shadow:0 8px 28px #071c4722;padding:18px}
 #rub .tt{display:flex;align-items:center;gap:12px;margin-bottom:12px}#rub .tt i{width:46px;height:46px;border-radius:12px;background:#eef2f9;display:grid;place-items:center}#rub .tt svg{width:26px;height:26px;stroke:#e0a90f;fill:none;stroke-width:2.2}
 #rub h2{font-size:26px;margin:0;color:#0b1f4a}#rub table{border-collapse:separate;border-spacing:0 6px;width:100%}
 #rub th{background:#0b1f4a;color:#fff;padding:10px 14px;text-align:center;font-weight:600}#rub th:first-child{text-align:left;border-radius:10px 0 0 10px}#rub th:last-child{border-radius:0 10px 10px 0}
@@ -62,11 +62,17 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 #rub .ft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}@media(max-width:700px){#rub .ft{grid-template-columns:minmax(0,1fr)}}
 #rub .add{display:flex;gap:10px;background:#f2f5fa;border-radius:14px;padding:12px;align-items:center}#rub .add input{flex:1;background:#fff;color:#14213d}#rub .add button{background:#0b1f4a;border-radius:10px;padding:8px 16px}
 #rub .tot{display:flex;justify-content:space-around;background:#f2f5fa;border-radius:14px;padding:12px;text-align:left}#rub .tot b{display:block;font-size:22px;font-variant-numeric:tabular-nums}#rub .tot .g{color:#1a7f1a}
-#rub .del{background:#fdeaea;color:#b3141f;border:1px solid #f3c4c4;min-height:40px;width:44px;padding:0;border-radius:8px}#rub .del:hover{background:#b3141f;color:#fff}#rub small{display:block;margin-top:10px;opacity:.65}</style>
+#rub .del{background:#fdeaea;color:#b3141f;border:1px solid #f3c4c4;min-height:40px;width:44px;padding:0;border-radius:8px}#rub .del:hover{background:#b3141f;color:#fff}#rub .md{display:inline-flex;background:#eef2f9;border-radius:10px;padding:3px;margin-bottom:8px}#rub .md button{background:transparent;color:#0b1f4a;min-height:34px;padding:4px 18px}#rub .md button.on{background:#0b1f4a;color:#fff}
+#rub table.gr{border-collapse:collapse;border-spacing:0;min-width:1250px;font-size:13px;font-variant-numeric:tabular-nums}#rub .gr th{padding:5px 4px;font-size:12.5px;border:1px solid #1d3466;border-radius:0}
+#rub .gr thead tr+tr th{background:#fde9a6;color:#0b1f4a}#rub .gr td{background:#fff;border:1px solid #e3e9f3;padding:2px;border-radius:0}#rub .gr td:first-child{min-width:170px;position:sticky;left:0;background:#fff;z-index:1}
+#rub .gr input{width:100%;min-width:84px;border:0;background:transparent;text-align:right;font:inherit;font-weight:600;padding:5px 6px;min-height:32px}#rub .gr input:focus{background:#e3eefc}#rub .gr input.ok{background:#e4f8e2;color:#1a7f1a}
+#rub .gr tfoot td{background:#0b1f4a;color:#f3c63f;font-weight:700;text-align:right;padding:6px}#rub .gr tfoot td:first-child{background:#0b1f4a}#rub .gr .ro{text-align:right;padding:5px 6px;color:#1a7f1a;font-weight:600}
+#rub .gr .del{min-height:30px;width:32px;font-size:13px}#rub .tot{flex-direction:column;align-items:center;justify-content:center}#rub .tot b{font-size:26px;background:#0b1f4a;color:#f3c63f;padding:6px 18px;border-radius:12px;margin-top:4px}
+#rub small{display:block;margin-top:10px;opacity:.65}</style>
 <section id="rub" class="hid"><div class="tt"><i><svg id="ri" viewBox="0 0 24 24"></svg></i><h2 id="rt"></h2></div>
-<table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th><th style="width:56px"></th></tr></thead><tbody id="rb"></tbody></table>
+<div class="md"><button type="button" data-m="prevu" class="on">Prévu</button><button type="button" data-m="reel">Réel</button></div><div class="scroll"><table class="gr"><thead id="rh"></thead><tbody id="rb"></tbody><tfoot id="rf"></tfoot></table></div>
 <div class="ft"><form class="add" id="np"><input id="npn" placeholder="+ Nouveau poste…" required><button>Ajouter le poste</button></form>
-<div class="tot"><div>Total prévu<b id="tp">–</b></div><div>Total réel<b class="g" id="tr">–</b></div></div></div>
+<div class="tot"><div id="tl">Total prévu (13 mois)</div><b id="tp">–</b></div></div>
 <p id="rmsg" style="margin:6px 0 0"></p><small>Saisie enregistrée dès que vous quittez la case. ILOA Boutique, Partners et CODE BAR (réel) se mettent à jour seuls chaque nuit.</small></section>
 </div></main>
 
@@ -140,14 +146,22 @@ let vue='tab';
 function nav(){$('nav').innerHTML=RUB.map(([k,t])=>`<button type="button" data-v="${k}" class="${k===vue?'on':''}"><svg viewBox="0 0 24 24">${ICO[k]}</svg>${t}</button>`).join('');
   $('plan').classList.toggle('hid',vue!=='tab');$('rub').classList.toggle('hid',vue==='tab');if(vue!=='tab')rub()}
 $('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){vue=v;nav()}});
-async function rub(){const m=$('mois').value+'-01';$('rt').textContent=RUB.find(r=>r[0]===vue)[1]+' – '+MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4);
-  const ps=postes.filter(x=>cat(x)===vue);const {data:v}=await sb.from('v_mensuel').select('*').eq('mois',m);
-  const by=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));const auto=['ILOA Boutique','Partners','CODE BAR'];
-  $('ri').innerHTML=ICO[vue];let TP=0,TR=0;const nb=n=>n?Math.round(n).toLocaleString('fr-FR'):'';
-  $('rb').innerHTML=ps.map(x=>{const b=by[x.id]||{prevu:0,reel:0},pr=+b.prevu,re=+b.reel;TP+=pr;TR+=re;const ro=['ILOA Boutique','Partners'].includes(x.nom);
-    return `<tr><td>${esc(x.nom)}</td><td><input class="pv" inputmode="numeric" data-p="${x.id}" value="${nb(pr)}" placeholder="–"></td><td>${ro?`<div class="ro ${re?'ok':''}">${re?esc(fmt(re))+' ✓':'–'}</div>`:`<input class="rl ${re?'ok':''}" inputmode="numeric" data-r="${x.id}" value="${nb(re)}" placeholder="–">`}</td><td><button type="button" class="del" data-d="${x.id}" title="Supprimer" aria-label="Supprimer ${esc(x.nom)}">🗑</button></td></tr>`}).join('')||'<tr><td colspan="3">Aucun poste.</td></tr>';
-  $('tp').textContent=fmt(TP);$('tr').textContent=fmt(TR);}
-$('rb').addEventListener('change',async e=>{const m=$('mois').value+'-01',t=e.target,n=+String(t.value).replace(/[^\d-]/g,'')||0;let r;
+let mode='prevu';
+$('rub').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m){mode=m;document.querySelectorAll('#rub .md button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));rub()}});
+async function rub(){const d0=$('mois').value+'-01',ms=[];let d=new Date(d0+'T00:00:00');
+  for(let i=0;i<13;i++){ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01');d.setMonth(d.getMonth()+1)}
+  const lm=m=>MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4), R=RUB.find(r=>r[0]===vue)[1], lab=mode==='prevu'?'Prévu':'Réel';
+  $('rt').textContent=R+' – '+(mode==='prevu'?'Prévisions':'Réalisations')+' de '+lm(ms[0])+' à '+lm(ms[12]);$('ri').innerHTML=ICO[vue];
+  const ps=postes.filter(x=>cat(x)===vue);const {data:v}=await sb.from('v_mensuel').select('*').gte('mois',ms[0]).lte('mois',ms[12]);
+  const g={};for(const x of v||[])(g[x.poste_id]??={})[x.mois]=+x[mode];const nb=n=>n?Math.round(n).toLocaleString('fr-FR'):'';
+  $('rh').innerHTML='<tr><th rowspan="2" style="text-align:left">Poste</th>'+ms.map(m=>`<th>${lm(m)}</th>`).join('')+'<th rowspan="2"></th></tr><tr>'+ms.map(()=>`<th>${lab}</th>`).join('')+'</tr>';
+  const tot=ms.map(()=>0);const auto=['ILOA Boutique','Partners'];
+  $('rb').innerHTML=ps.map(x=>'<tr><td>'+esc(x.nom)+'</td>'+ms.map((m,i)=>{const n=(g[x.id]||{})[m]||0;tot[i]+=n;
+    return mode==='reel'&&auto.includes(x.nom)?`<td class="ro">${nb(n)||'–'}</td>`:`<td><input inputmode="numeric" data-${mode==='prevu'?'p':'r'}="${x.id}" data-mo="${m}" class="${mode==='reel'&&n?'ok':''}" value="${nb(n)}" placeholder="–"></td>`}).join('')
+    +`<td><button type="button" class="del" data-d="${x.id}" aria-label="Supprimer ${esc(x.nom)}">🗑</button></td></tr>`).join('')||'<tr><td>Aucun poste.</td></tr>';
+  $('rf').innerHTML='<tr><td>Total mensuel</td>'+tot.map(n=>`<td>${nb(n)||'–'}</td>`).join('')+'<td></td></tr>';
+  $('tl').textContent='Total '+lab.toLowerCase()+' ('+lm(ms[0])+' – '+lm(ms[12])+')';$('tp').textContent=fmt(tot.reduce((a,b)=>a+b,0));}
+$('rb').addEventListener('change',async e=>{const t=e.target,m=t.dataset.mo||$('mois').value+'-01',n=+String(t.value).replace(/[^\d-]/g,'')||0;let r;
   if(t.dataset.p)r=await sb.from('previsions').upsert({poste_id:+t.dataset.p,mois:m,montant:n});
   else if(t.dataset.r)r=await sb.from('mouvements').upsert({jour:m,poste_id:+t.dataset.r,montant:n,source:'manuel',ext_key:'manuel|'+t.dataset.r+'|'+m,note:'Saisie mensuelle'},{onConflict:'ext_key'});
   $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';charger()});
