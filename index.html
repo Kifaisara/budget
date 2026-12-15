@@ -52,10 +52,22 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 <section id="plan" class="hid"><div class="hd"><h2>Budget de trésorerie <span style="font-weight:400">(en Ar)</span></h2><small id="per"></small></div>
 <div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis" style="color:#14213d">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
 <div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div></section>
-<style>#rub{max-width:900px}#rub h2{font-size:22px;margin:4px 0 8px}#rub td input{width:100%;min-height:36px;text-align:right;font-variant-numeric:tabular-nums}#rub .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#rub small{opacity:.7}</style>
-<section id="rub" class="hid"><h2 id="rt"></h2><div class="scroll"><table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th></tr></thead><tbody id="rb"></tbody></table></div>
-<p id="rmsg"></p><form class="add" id="np"><input id="npn" placeholder="Nouveau poste" required><button>Ajouter le poste</button></form>
-<small>Les montants s'enregistrent dès que vous quittez la case. ILOA Boutique, Partners et CODE BAR (réel) se mettent à jour seuls chaque nuit.</small></section>
+<style>#rub{max-width:1000px;margin:12px auto;background:#fff;color:#14213d;border-radius:18px;box-shadow:0 8px 28px #071c4722;padding:18px}
+#rub .tt{display:flex;align-items:center;gap:12px;margin-bottom:12px}#rub .tt i{width:46px;height:46px;border-radius:12px;background:#eef2f9;display:grid;place-items:center}#rub .tt svg{width:26px;height:26px;stroke:#e0a90f;fill:none;stroke-width:2.2}
+#rub h2{font-size:26px;margin:0;color:#0b1f4a}#rub table{border-collapse:separate;border-spacing:0 6px;width:100%}
+#rub th{background:#0b1f4a;color:#fff;padding:10px 14px;text-align:center;font-weight:600}#rub th:first-child{text-align:left;border-radius:10px 0 0 10px}#rub th:last-child{border-radius:0 10px 10px 0}
+#rub td{padding:4px 6px;background:#f7f9fd;border:0}#rub td:first-child{font-weight:600;padding-left:14px;border-radius:10px 0 0 10px}#rub td:last-child{border-radius:0 10px 10px 0}
+#rub input.pv,#rub input.rl,#rub .ro{width:100%;min-height:40px;border-radius:8px;border:1px solid #d4def0;background:#e3eefc;color:#0b1f4a;text-align:center;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+#rub input.rl,#rub .ro{background:#eef1f5}#rub .ok{background:#e4f8e2!important;color:#1a7f1a!important;border-color:#bfe8bb!important}#rub .ro{display:grid;place-items:center}
+#rub .ft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}@media(max-width:700px){#rub .ft{grid-template-columns:minmax(0,1fr)}}
+#rub .add{display:flex;gap:10px;background:#f2f5fa;border-radius:14px;padding:12px;align-items:center}#rub .add input{flex:1;background:#fff;color:#14213d}#rub .add button{background:#0b1f4a;border-radius:10px;padding:8px 16px}
+#rub .tot{display:flex;justify-content:space-around;background:#f2f5fa;border-radius:14px;padding:12px;text-align:left}#rub .tot b{display:block;font-size:22px;font-variant-numeric:tabular-nums}#rub .tot .g{color:#1a7f1a}
+#rub small{display:block;margin-top:10px;opacity:.65}</style>
+<section id="rub" class="hid"><div class="tt"><i><svg id="ri" viewBox="0 0 24 24"></svg></i><h2 id="rt"></h2></div>
+<table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th></tr></thead><tbody id="rb"></tbody></table>
+<div class="ft"><form class="add" id="np"><input id="npn" placeholder="+ Nouveau poste…" required><button>Ajouter le poste</button></form>
+<div class="tot"><div>Total prévu<b id="tp">–</b></div><div>Total réel<b class="g" id="tr">–</b></div></div></div>
+<p id="rmsg" style="margin:6px 0 0"></p><small>Saisie enregistrée dès que vous quittez la case. ILOA Boutique, Partners et CODE BAR (réel) se mettent à jour seuls chaque nuit.</small></section>
 </div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -128,11 +140,14 @@ let vue='tab';
 function nav(){$('nav').innerHTML=RUB.map(([k,t])=>`<button type="button" data-v="${k}" class="${k===vue?'on':''}"><svg viewBox="0 0 24 24">${ICO[k]}</svg>${t}</button>`).join('');
   $('plan').classList.toggle('hid',vue!=='tab');$('rub').classList.toggle('hid',vue==='tab');if(vue!=='tab')rub()}
 $('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){vue=v;nav()}});
-async function rub(){const m=$('mois').value+'-01';$('rt').textContent=RUB.find(r=>r[0]===vue)[1]+' — '+MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4);
+async function rub(){const m=$('mois').value+'-01';$('rt').textContent=RUB.find(r=>r[0]===vue)[1]+' – '+MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4);
   const ps=postes.filter(x=>cat(x)===vue);const {data:v}=await sb.from('v_mensuel').select('*').eq('mois',m);
   const by=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));const auto=['ILOA Boutique','Partners','CODE BAR'];
-  $('rb').innerHTML=ps.map(x=>{const b=by[x.id]||{prevu:0,reel:0};return `<tr><td>${esc(x.nom)}</td><td><input type="number" data-p="${x.id}" value="${+b.prevu||''}"></td><td>${auto.includes(x.nom)&&x.nom!=='CODE BAR'?esc(fmt(b.reel)):`<input type="number" data-r="${x.id}" value="${+b.reel||''}">`}</td></tr>`}).join('')||'<tr><td colspan="3">Aucun poste.</td></tr>'}
-$('rb').addEventListener('change',async e=>{const m=$('mois').value+'-01',t=e.target,n=+t.value||0;let r;
+  $('ri').innerHTML=ICO[vue];let TP=0,TR=0;const nb=n=>n?Math.round(n).toLocaleString('fr-FR'):'';
+  $('rb').innerHTML=ps.map(x=>{const b=by[x.id]||{prevu:0,reel:0},pr=+b.prevu,re=+b.reel;TP+=pr;TR+=re;const ro=['ILOA Boutique','Partners'].includes(x.nom);
+    return `<tr><td>${esc(x.nom)}</td><td><input class="pv" inputmode="numeric" data-p="${x.id}" value="${nb(pr)}" placeholder="–"></td><td>${ro?`<div class="ro ${re?'ok':''}">${re?esc(fmt(re))+' ✓':'–'}</div>`:`<input class="rl ${re?'ok':''}" inputmode="numeric" data-r="${x.id}" value="${nb(re)}" placeholder="–">`}</td></tr>`}).join('')||'<tr><td colspan="3">Aucun poste.</td></tr>';
+  $('tp').textContent=fmt(TP);$('tr').textContent=fmt(TR);}
+$('rb').addEventListener('change',async e=>{const m=$('mois').value+'-01',t=e.target,n=+String(t.value).replace(/[^\d-]/g,'')||0;let r;
   if(t.dataset.p)r=await sb.from('previsions').upsert({poste_id:+t.dataset.p,mois:m,montant:n});
   else if(t.dataset.r)r=await sb.from('mouvements').upsert({jour:m,poste_id:+t.dataset.r,montant:n,source:'manuel',ext_key:'manuel|'+t.dataset.r+'|'+m,note:'Saisie mensuelle'},{onConflict:'ext_key'});
   $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';charger()});
