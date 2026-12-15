@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget familial</title>
+<meta name="claude:search" content="Tableau de budget familial mensuel en ariary : prévu, réel et écart par poste, solde du mois. On s'y connecte, choisit un mois, consulte les recettes et dépenses et saisit des mouvements. Style sobre, bande verte, chiffres en grand.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mist:light-dark(#eafaf2,#0f2219);--g:#00a862;--r:light-dark(#c62828,#ff7a7a);--line:light-dark(#dfe7e2,#1d3529)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",sans-serif;font-weight:500;line-height:1.05;margin:0}
+main{max-width:1240px;margin:auto;padding:16px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{background:var(--g);color:#fff;border:0;font-weight:600;cursor:pointer}button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.neg{color:var(--r)}.pos{color:var(--g)}.hid{display:none!important}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body>
+
+<style>.band{background:var(--g);color:#fff}.band main{display:grid;gap:16px;padding-block:28px}.band h1{font-size:clamp(32px,6vw,52px)}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpis div{border-top:1px solid #ffffff66;padding-top:8px}.big{font-size:clamp(24px,4vw,36px)}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.band select,.band input{background:#fff;color:#0b0b10;border:0}</style>
+<header class="band"><main>
+<div class="bar" style="justify-content:space-between"><h1 id="titre">Budget familial</h1>
+<div class="bar"><input type="month" id="mois" aria-label="Mois"><button class="alt hid" id="out" style="color:#fff;border-color:#ffffff88">Déconnexion</button></div></div>
+<div class="kpis"><div>Recettes réelles<div class="big" id="kR">–</div><small id="kRp"></small></div>
+<div>Dépenses réelles<div class="big" id="kD">–</div><small id="kDp"></small></div>
+<div>Solde du mois<div class="big" id="kS">–</div><small id="kSp"></small></div></div>
+</main></header>
+
+<style>#login{max-width:420px;margin:40px auto;display:grid;gap:12px}#msg{min-height:1.5em}</style>
+<main><form id="login" class="hid"><h2>Connexion</h2>
+<input id="em" placeholder="Identifiant" required autocomplete="username" autocapitalize="none">
+<input id="pw" type="password" placeholder="Code" inputmode="numeric" required autocomplete="current-password">
+<div class="bar"><button>Se connecter</button><button type="button" class="alt" id="signup">Créer mon compte</button></div>
+<div id="msg"></div></form>
+
+<style>.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}.grp{background:var(--mist);font-weight:600}.add{display:grid;gap:10px;background:var(--mist);padding:16px;border-radius:12px}.add h2,section>h2{font-size:24px;margin-bottom:8px}#liste li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#liste ul{list-style:none;padding:0;margin:0}#liste button{min-height:32px;padding:2px 10px}</style>
+<div id="app" class="grid hid">
+<section><h2>Prévu et réel par poste</h2><div class="scroll"><table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th><th>Écart</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p><small>ILOA Boutique, Partners et CODE BAR sont mis à jour automatiquement chaque nuit (montant net : recettes − dépenses).</small></p></section>
+<aside><form class="add" id="add"><h2>Ajouter un mouvement</h2>
+<input type="date" id="aj" required aria-label="Date"><select id="ap" required aria-label="Poste"></select>
+<input type="number" id="am" required min="0" step="1" placeholder="Montant (Ar)"><input id="an" placeholder="Note (facultatif)">
+<button>Enregistrer</button><div id="amsg"></div></form>
+<div id="liste" style="margin-top:20px"><h2 style="font-size:20px">Saisies du mois</h2><ul id="ul"></ul></div></aside>
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>{
+const sb=supabase.createClient('https://fihxquwzslgzqivajexg.supabase.co','sb_publishable_1fB5JK_yb0nLWSnlaBVY_g_4LAhqvYf');
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mail=()=>$('em').value.trim().toLowerCase()+'@budget.local', mdp=()=>'budget-'+$('pw').value;
+const fmt=n=>Math.round(n).toLocaleString('fr-FR')+' Ar';
+let postes=[];
+const now=new Date(), pad=n=>String(n).padStart(2,'0');
+$('mois').value=now.getFullYear()+'-'+pad(now.getMonth()+1);
+$('aj').value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+function show(logged){$('login').classList.toggle('hid',logged);$('app').classList.toggle('hid',!logged);$('out').classList.toggle('hid',!logged)}
+async function charger(){
+  const m=$('mois').value+'-01';
+  const [{data:p,error:e1},{data:v},{data:mv}]=await Promise.all([
+    sb.from('postes').select('*').eq('actif',true).order('ordre'),
+    sb.from('v_mensuel').select('*').eq('mois',m),
+    sb.from('mouvements').select('id,jour,montant,note,poste_id').eq('source','manuel').gte('jour',m).lt('jour',finMois(m)).order('jour',{ascending:false})]);
+  if(e1||!p.length){$('tb').innerHTML='<tr><td colspan="4">Accès non autorisé pour ce compte. Identifiant non autorisé.</td></tr>';return}
+  postes=p; const byId=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));
+  $('ap').innerHTML=p.map(x=>`<option value="${x.id}">${esc(x.nom)}</option>`).join('');
+  let R=0,D=0,Rp=0,Dp=0,html='',g='';
+  for(const x of p){const s=byId[x.id]||{prevu:0,reel:0};const pr=+s.prevu,re=+s.reel;
+    if(x.type==='recette'){R+=re;Rp+=pr}else{D+=re;Dp+=pr}
+    if(x.groupe!==g){g=x.groupe;html+=`<tr class="grp"><td colspan="4">${esc(g)}</td></tr>`}
+    const ec=x.type==='recette'?re-pr:pr-re;
+    html+=`<tr><td>${esc(x.nom)}</td><td>${pr?fmt(pr):''}</td><td>${re?fmt(re):''}</td><td class="${ec<0?'neg':'pos'}">${pr||re?fmt(ec):''}</td></tr>`}
+  $('tb').innerHTML=html;
+  $('kR').textContent=fmt(R);$('kRp').textContent='Prévu '+fmt(Rp);
+  $('kD').textContent=fmt(D);$('kDp').textContent='Prévu '+fmt(Dp);
+  $('kS').textContent=fmt(R-D);$('kSp').textContent='Prévu '+fmt(Rp-Dp);
+  const nom=Object.fromEntries(p.map(x=>[x.id,x.nom]));
+  $('ul').innerHTML=(mv||[]).map(x=>`<li><span>${esc(x.jour)} · ${esc(nom[x.poste_id])}${x.note?' · '+esc(x.note):''}</span><span>${esc(fmt(x.montant))} <button class="alt" data-del="${esc(x.id)}" aria-label="Supprimer">✕</button></span></li>`).join('')||'<li>Aucune saisie.</li>';
+}
+function finMois(m){const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
+$('mois').addEventListener('change',charger);
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('msg').textContent='Connexion…';
+  const {error}=await sb.auth.signInWithPassword({email:mail(),password:mdp()});
+  $('msg').textContent=error?'Erreur : '+error.message:''});
+$('signup').addEventListener('click',async()=>{const r=await fetch('https://fihxquwzslgzqivajexg.supabase.co/functions/v1/inscription',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:$('em').value,code:$('pw').value})});
+  const j=await r.json().catch(()=>({}));$('msg').textContent=j.ok?'Compte créé, cliquez sur Se connecter.':'Erreur : '+(j.error||r.status)});
+$('out').addEventListener('click',()=>sb.auth.signOut());
+$('add').addEventListener('submit',async e=>{e.preventDefault();
+  const {error}=await sb.from('mouvements').insert({jour:$('aj').value,poste_id:+$('ap').value,montant:+$('am').value,note:$('an').value||null});
+  $('amsg').textContent=error?'Erreur : '+error.message:'Enregistré.';if(!error){$('am').value='';$('an').value='';charger()}});
+$('ul').addEventListener('click',async e=>{const id=e.target.dataset.del;if(!id)return;await sb.from('mouvements').delete().eq('id',id);charger()});
+sb.auth.onAuthStateChange((_e,s)=>{show(!!s);if(s)charger()});
+}</script></body></html>
