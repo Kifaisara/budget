@@ -36,9 +36,18 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 <div id="msg"></div></form>
 
 <style>.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}.grp{background:var(--mist);font-weight:600}.add{display:grid;gap:10px;background:var(--mist);padding:16px;border-radius:12px}.add h2,section>h2{font-size:24px;margin-bottom:8px}#liste li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#liste ul{list-style:none;padding:0;margin:0}#liste button{min-height:32px;padding:2px 10px}</style>
-<style>#plan{margin-bottom:28px}#plan h2{font-size:24px;margin-bottom:8px}#plan table{min-width:900px;font-size:14px}#plan th,#plan td{white-space:nowrap}#plan .tot td{font-weight:600;background:var(--mist)}#plan .fin td{font-weight:600;background:var(--g);color:#fff}#plan td:first-child{position:sticky;left:0;background:var(--bg)}#plan .tot td:first-child{background:var(--mist)}#plan .fin td:first-child{background:var(--g)}.sd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}</style>
-<section id="plan" class="hid"><h2>Plan de trésorerie (12 mois)</h2>
-<div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
+<style>#plan{margin:-8px 0 28px;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #0b1f4a33;background:#fff;color:#14213d}
+#plan .hd{background:linear-gradient(120deg,#0b1f4a,#1a3a7a);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:4px solid #e8b931}
+#plan .hd h2{font-size:clamp(22px,3vw,32px);margin:0}#plan .hd small{color:#f3d77a}
+#plan .sd{padding:10px 20px;background:#f5f7fb;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#plan .sd input{background:#fff;color:#14213d}
+#plan table{min-width:980px;font-size:14px;border-collapse:collapse}#plan th,#plan td{white-space:nowrap;padding:7px 10px;border:1px solid #dde3ee;text-align:right}
+#plan th{background:#0b1f4a;color:#fff;font-weight:600}#plan td:first-child,#plan th:first-child{text-align:left;position:sticky;left:0;background:inherit;min-width:210px}
+#plan tr{background:#fff}#plan .ini{background:#fde9a6;font-weight:700}#plan .enc{background:#dbe8fb;font-weight:700;color:#0b3a8a}
+#plan .dec{background:#f9d6d8;font-weight:700;color:#8a1020}#plan .inv{background:#dbe8fb;font-weight:700}#plan .det td:first-child{padding-left:28px}
+#plan .fin{background:#0b1f4a;font-weight:700;font-size:15px}#plan .fin td{color:#f3c63f;border-color:#0b1f4a}#plan .fin td.neg{background:#b3141f;color:#fff}
+#plan td.neg{color:#c0141f}#plan .ini td.neg{color:#c0141f}</style>
+<section id="plan" class="hid"><div class="hd"><h2>Budget de trésorerie <span style="font-weight:400">(en Ar)</span></h2><small id="per"></small></div>
+<div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis" style="color:#14213d">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
 <div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div></section>
 <div id="app" class="grid hid">
 <section><h2>Prévu et réel par poste</h2><div class="scroll"><table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th><th>Écart</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -92,18 +101,23 @@ async function plan(){
     sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle()]);
   let si=0;if(sp){const {data:x}=await sb.from('previsions').select('montant').eq('poste_id',sp.id).eq('mois',ms[0]).maybeSingle();si=x?+x.montant:0}
   $('si').value=si||'';
-  const val={};for(const x of v||[]){if(x.groupe==='Solde')continue;const k=x.mois;val[k]??={};const n=+x.reel?+x.reel:+x.prevu;
-    const g=x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'p:'+x.nom:'dec';val[k][g]=(val[k][g]||0)+n}
-  const projets=postes.filter(p=>p.groupe==='Construction').map(p=>p.nom);
-  const c=n=>n?Math.round(n).toLocaleString('fr-FR'):'–';
-  $('ph').innerHTML='<tr><th>Mois</th>'+ms.map(m=>`<th>${MOIS[+m.slice(5,7)-1]}-${m.slice(2,4)}</th>`).join('')+'</tr>';
-  let solde=si;const rows={ini:[],enc:[],dec:[],remb:[],prj:[],fin:[]},pl={};projets.forEach(n=>pl[n]=[]);
-  for(const m of ms){const x=val[m]||{};rows.ini.push(solde);const e=x.enc||0,de=x.dec||0,r=x.remb||0;let pt=0;
-    for(const n of projets){const a=x['p:'+n]||0;pl[n].push(a);pt+=a}
-    rows.enc.push(e);rows.dec.push(-de);rows.remb.push(-r);rows.prj.push(-pt);solde+=e-de-r-pt;rows.fin.push(solde)}
+  const det={};for(const x of v||[]){if(x.groupe==='Solde')continue;const n=+x.reel?+x.reel:+x.prevu;(det[x.poste_id]??={})[x.mois]=n}
+  const c=n=>n?Math.round(n).toLocaleString('fr-FR'):'–', sum=(ps,m)=>ps.reduce((t,p)=>t+((det[p.id]||{})[m]||0),0);
+  const R=postes.filter(p=>p.type==='recette'), D=postes.filter(p=>p.type==='depense'&&!['Construction','Remboursements'].includes(p.groupe)),
+    RB=postes.filter(p=>p.groupe==='Remboursements'), I=postes.filter(p=>p.groupe==='Construction');
+  $('per').textContent='Période : '+MOIS[+ms[0].slice(5,7)-1]+' '+ms[0].slice(0,4)+' – '+MOIS[+ms[12].slice(5,7)-1]+' '+ms[12].slice(0,4);
+  $('ph').innerHTML='<tr><th>Rubriques</th>'+ms.map(m=>`<th>${MOIS[+m.slice(5,7)-1]}-${m.slice(2,4)}</th>`).join('')+'</tr>';
   const L=(t,a,cl='')=>`<tr class="${cl}"><td>${esc(t)}</td>${a.map(n=>`<td class="${n<0?'neg':''}">${c(n)}</td>`).join('')}</tr>`;
-  $('pb').innerHTML=L('Solde initial',rows.ini,'tot')+L('Encaissement',rows.enc)+L('Décaissement',rows.dec)+L('Remboursement',rows.remb)
-    +projets.map(n=>L(n,pl[n].map(a=>-a))).join('')+L('PROJETS',rows.prj,'tot')+L('Solde final',rows.fin,'fin');
+  const ini=[],fin=[];let solde=si;
+  for(const m of ms){ini.push(solde);solde+=sum(R,m)-sum(D,m)-sum(RB,m)-sum(I,m);fin.push(solde)}
+  const row=ps=>ms.map(m=>sum(ps,m)), neg=a=>a.map(n=>-n), det1=(ps,sg)=>ps.map(p=>{const a=ms.map(m=>(det[p.id]||{})[m]||0);return a.some(Boolean)?L(p.nom,sg<0?neg(a):a,'det'):''}).join('');
+  const totD=ms.map(m=>-(sum(D,m)+sum(RB,m)+sum(I,m)));
+  $('pb').innerHTML=L('Solde début de période',ini,'ini')
+    +L('Encaissements (entrées)',row(R),'enc')+det1(R,1)
+    +L('Décaissements (sorties)',neg(row(D)),'dec')+det1(D,-1)
+    +L('Remboursements',neg(row(RB)),'dec')+det1(RB,-1)
+    +L('Investissements (projets)',neg(row(I)),'inv')+det1(I,-1)
+    +L('Total décaissements',totD,'dec')+L('Solde final de période',fin,'fin');
 }
 $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
   if(!sp){const r=await sb.from('postes').insert({nom:'Solde de départ',type:'recette',groupe:'Solde',ordre:0,actif:false}).select('id').single();sp=r.data}
