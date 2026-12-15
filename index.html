@@ -148,7 +148,7 @@ function nav(){$('nav').innerHTML=RUB.map(([k,t])=>`<button type="button" data-v
 $('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){vue=v;nav()}});
 let mode='prevu';
 $('rub').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m){mode=m;document.querySelectorAll('#rub .md button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));rub()}});
-async function rub(){const d0=$('mois').value+'-01',ms=[];let d=new Date(d0+'T00:00:00');
+let MS=[];async function rub(){const d0=$('mois').value+'-01',ms=[];MS=ms;let d=new Date(d0+'T00:00:00');
   for(let i=0;i<13;i++){ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01');d.setMonth(d.getMonth()+1)}
   const lm=m=>MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4), R=RUB.find(r=>r[0]===vue)[1], lab=mode==='prevu'?'Prévu':'Réel';
   $('rt').textContent=R+' – '+(mode==='prevu'?'Prévisions':'Réalisations')+' de '+lm(ms[0])+' à '+lm(ms[12]);$('ri').innerHTML=ICO[vue];
@@ -162,7 +162,7 @@ async function rub(){const d0=$('mois').value+'-01',ms=[];let d=new Date(d0+'T00
   $('rf').innerHTML='<tr><td>Total mensuel</td>'+tot.map(n=>`<td>${nb(n)||'–'}</td>`).join('')+'<td></td></tr>';
   $('tl').textContent='Total '+lab.toLowerCase()+' ('+lm(ms[0])+' – '+lm(ms[12])+')';$('tp').textContent=fmt(tot.reduce((a,b)=>a+b,0));}
 $('rb').addEventListener('change',async e=>{const t=e.target,m=t.dataset.mo||$('mois').value+'-01',n=+String(t.value).replace(/[^\d-]/g,'')||0;let r;
-  if(t.dataset.p)r=await sb.from('previsions').upsert({poste_id:+t.dataset.p,mois:m,montant:n});
+  if(t.dataset.p)r=await sb.from('previsions').upsert(MS.filter(x=>x>=m).map(x=>({poste_id:+t.dataset.p,mois:x,montant:n})));
   else if(t.dataset.r)r=await sb.from('mouvements').upsert({jour:m,poste_id:+t.dataset.r,montant:n,source:'manuel',ext_key:'manuel|'+t.dataset.r+'|'+m,note:'Saisie mensuelle'},{onConflict:'ext_key'});
   $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';charger()});
 $('rb').addEventListener('click',async e=>{const id=e.target.closest('[data-d]')?.dataset.d;if(!id)return;
