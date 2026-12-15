@@ -62,7 +62,6 @@ const fmt=n=>Math.round(n).toLocaleString('fr-FR')+' Ar';
 let postes=[];
 const now=new Date(), pad=n=>String(n).padStart(2,'0');
 $('mois').value=now.getFullYear()+'-'+pad(now.getMonth()+1);
-$('aj').value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
 function show(logged){$('nav').classList.toggle('hid',!logged);$('plan').classList.toggle('hid',!logged);$('login').classList.toggle('hid',logged);$('app').classList.toggle('hid',!logged);$('out').classList.toggle('hid',!logged)}
 async function charger(){
   const m=$('mois').value+'-01';
