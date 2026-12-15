@@ -126,7 +126,7 @@ async function plan(){
   const totD=ms.map(m=>-(sum(V,m)+sum(F,m)+sum(RB,m)+sum(I,m)));
   $('pb').innerHTML=L('Solde début de période',ini,'ini')+L('Encaissements',row(R),'enc')
     +L('Charges variables',neg(row(V)),'det')+L('Charges fixes',neg(row(F)),'det')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?L('Remboursements',neg(row(RB)),'det'):'')+L('Investissements',neg(row(I)),'det')
-    +L('Total décaissements',totD,'dec')+L('Encaissements − décaissements du mois',row(R).map((e,i)=>e+totD[i]),'net')+L('Solde final de période',fin,'fin');
+    +L('Total décaissements',totD,'dec')+L('Flux net du mois',row(R).map((e,i)=>e+totD[i]),'net')+L('Solde final de période',fin,'fin');
 }
 $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
   if(!sp){const r=await sb.from('postes').insert({nom:'Solde de départ',type:'recette',groupe:'Solde',ordre:0,actif:false}).select('id').single();sp=r.data}
