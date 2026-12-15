@@ -62,9 +62,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 #rub .ft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}@media(max-width:700px){#rub .ft{grid-template-columns:minmax(0,1fr)}}
 #rub .add{display:flex;gap:10px;background:#f2f5fa;border-radius:14px;padding:12px;align-items:center}#rub .add input{flex:1;background:#fff;color:#14213d}#rub .add button{background:#0b1f4a;border-radius:10px;padding:8px 16px}
 #rub .tot{display:flex;justify-content:space-around;background:#f2f5fa;border-radius:14px;padding:12px;text-align:left}#rub .tot b{display:block;font-size:22px;font-variant-numeric:tabular-nums}#rub .tot .g{color:#1a7f1a}
-#rub small{display:block;margin-top:10px;opacity:.65}</style>
+#rub .del{background:#fdeaea;color:#b3141f;border:1px solid #f3c4c4;min-height:40px;width:44px;padding:0;border-radius:8px}#rub .del:hover{background:#b3141f;color:#fff}#rub small{display:block;margin-top:10px;opacity:.65}</style>
 <section id="rub" class="hid"><div class="tt"><i><svg id="ri" viewBox="0 0 24 24"></svg></i><h2 id="rt"></h2></div>
-<table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th></tr></thead><tbody id="rb"></tbody></table>
+<table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th><th style="width:56px"></th></tr></thead><tbody id="rb"></tbody></table>
 <div class="ft"><form class="add" id="np"><input id="npn" placeholder="+ Nouveau poste…" required><button>Ajouter le poste</button></form>
 <div class="tot"><div>Total prévu<b id="tp">–</b></div><div>Total réel<b class="g" id="tr">–</b></div></div></div>
 <p id="rmsg" style="margin:6px 0 0"></p><small>Saisie enregistrée dès que vous quittez la case. ILOA Boutique, Partners et CODE BAR (réel) se mettent à jour seuls chaque nuit.</small></section>
@@ -145,12 +145,15 @@ async function rub(){const m=$('mois').value+'-01';$('rt').textContent=RUB.find(
   const by=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));const auto=['ILOA Boutique','Partners','CODE BAR'];
   $('ri').innerHTML=ICO[vue];let TP=0,TR=0;const nb=n=>n?Math.round(n).toLocaleString('fr-FR'):'';
   $('rb').innerHTML=ps.map(x=>{const b=by[x.id]||{prevu:0,reel:0},pr=+b.prevu,re=+b.reel;TP+=pr;TR+=re;const ro=['ILOA Boutique','Partners'].includes(x.nom);
-    return `<tr><td>${esc(x.nom)}</td><td><input class="pv" inputmode="numeric" data-p="${x.id}" value="${nb(pr)}" placeholder="–"></td><td>${ro?`<div class="ro ${re?'ok':''}">${re?esc(fmt(re))+' ✓':'–'}</div>`:`<input class="rl ${re?'ok':''}" inputmode="numeric" data-r="${x.id}" value="${nb(re)}" placeholder="–">`}</td></tr>`}).join('')||'<tr><td colspan="3">Aucun poste.</td></tr>';
+    return `<tr><td>${esc(x.nom)}</td><td><input class="pv" inputmode="numeric" data-p="${x.id}" value="${nb(pr)}" placeholder="–"></td><td>${ro?`<div class="ro ${re?'ok':''}">${re?esc(fmt(re))+' ✓':'–'}</div>`:`<input class="rl ${re?'ok':''}" inputmode="numeric" data-r="${x.id}" value="${nb(re)}" placeholder="–">`}</td><td><button type="button" class="del" data-d="${x.id}" title="Supprimer" aria-label="Supprimer ${esc(x.nom)}">🗑</button></td></tr>`}).join('')||'<tr><td colspan="3">Aucun poste.</td></tr>';
   $('tp').textContent=fmt(TP);$('tr').textContent=fmt(TR);}
 $('rb').addEventListener('change',async e=>{const m=$('mois').value+'-01',t=e.target,n=+String(t.value).replace(/[^\d-]/g,'')||0;let r;
   if(t.dataset.p)r=await sb.from('previsions').upsert({poste_id:+t.dataset.p,mois:m,montant:n});
   else if(t.dataset.r)r=await sb.from('mouvements').upsert({jour:m,poste_id:+t.dataset.r,montant:n,source:'manuel',ext_key:'manuel|'+t.dataset.r+'|'+m,note:'Saisie mensuelle'},{onConflict:'ext_key'});
   $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';charger()});
+$('rb').addEventListener('click',async e=>{const id=e.target.closest('[data-d]')?.dataset.d;if(!id)return;
+  const nom=postes.find(x=>x.id==id)?.nom;if(!confirm('Supprimer le poste « '+nom+' » ? Ses montants passés restent conservés.'))return;
+  const {error}=await sb.from('postes').update({actif:false}).eq('id',id);$('rmsg').textContent=error?'Erreur : '+error.message:'Poste supprimé.';charger()});
 $('np').addEventListener('submit',async e=>{e.preventDefault();const [type,groupe]=GRP[vue];
   const {error}=await sb.from('postes').insert({nom:$('npn').value.trim(),type,groupe,ordre:99});$('rmsg').textContent=error?'Erreur : '+error.message:'Poste ajouté.';$('npn').value='';charger()});
 function finMois(m){const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
