@@ -36,6 +36,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 <div id="msg"></div></form>
 
 <style>.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}.grp{background:var(--mist);font-weight:600}.add{display:grid;gap:10px;background:var(--mist);padding:16px;border-radius:12px}.add h2,section>h2{font-size:24px;margin-bottom:8px}#liste li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#liste ul{list-style:none;padding:0;margin:0}#liste button{min-height:32px;padding:2px 10px}</style>
+<style>#plan{margin-bottom:28px}#plan h2{font-size:24px;margin-bottom:8px}#plan table{min-width:900px;font-size:14px}#plan th,#plan td{white-space:nowrap}#plan .tot td{font-weight:600;background:var(--mist)}#plan .fin td{font-weight:600;background:var(--g);color:#fff}#plan td:first-child{position:sticky;left:0;background:var(--bg)}#plan .tot td:first-child{background:var(--mist)}#plan .fin td:first-child{background:var(--g)}.sd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}</style>
+<section id="plan" class="hid"><h2>Plan de trésorerie (12 mois)</h2>
+<div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
+<div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div></section>
 <div id="app" class="grid hid">
 <section><h2>Prévu et réel par poste</h2><div class="scroll"><table><thead><tr><th>Poste</th><th>Prévu</th><th>Réel</th><th>Écart</th></tr></thead><tbody id="tb"></tbody></table></div>
 <p><small>ILOA Boutique, Partners et CODE BAR sont mis à jour automatiquement chaque nuit (montant net : recettes − dépenses).</small></p></section>
@@ -56,7 +60,7 @@ let postes=[];
 const now=new Date(), pad=n=>String(n).padStart(2,'0');
 $('mois').value=now.getFullYear()+'-'+pad(now.getMonth()+1);
 $('aj').value=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
-function show(logged){$('login').classList.toggle('hid',logged);$('app').classList.toggle('hid',!logged);$('out').classList.toggle('hid',!logged)}
+function show(logged){$('plan').classList.toggle('hid',!logged);$('login').classList.toggle('hid',logged);$('app').classList.toggle('hid',!logged);$('out').classList.toggle('hid',!logged)}
 async function charger(){
   const m=$('mois').value+'-01';
   const [{data:p,error:e1},{data:v},{data:mv}]=await Promise.all([
@@ -64,7 +68,7 @@ async function charger(){
     sb.from('v_mensuel').select('*').eq('mois',m),
     sb.from('mouvements').select('id,jour,montant,note,poste_id').eq('source','manuel').gte('jour',m).lt('jour',finMois(m)).order('jour',{ascending:false})]);
   if(e1||!p.length){$('tb').innerHTML='<tr><td colspan="4">Accès non autorisé pour ce compte. Identifiant non autorisé.</td></tr>';return}
-  postes=p; const byId=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));
+  postes=p; plan(); const byId=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));
   $('ap').innerHTML=p.map(x=>`<option value="${x.id}">${esc(x.nom)}</option>`).join('');
   let R=0,D=0,Rp=0,Dp=0,html='',g='';
   for(const x of p){const s=byId[x.id]||{prevu:0,reel:0};const pr=+s.prevu,re=+s.reel;
@@ -79,6 +83,31 @@ async function charger(){
   const nom=Object.fromEntries(p.map(x=>[x.id,x.nom]));
   $('ul').innerHTML=(mv||[]).map(x=>`<li><span>${esc(x.jour)} · ${esc(nom[x.poste_id])}${x.note?' · '+esc(x.note):''}</span><span>${esc(fmt(x.montant))} <button class="alt" data-del="${esc(x.id)}" aria-label="Supprimer">✕</button></span></li>`).join('')||'<li>Aucune saisie.</li>';
 }
+
+const MOIS=['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
+async function plan(){
+  const d0=$('mois').value+'-01', ms=[];let d=new Date(d0+'T00:00:00');
+  for(let i=0;i<13;i++){ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01');d.setMonth(d.getMonth()+1)}
+  const [{data:v},{data:sp}]=await Promise.all([sb.from('v_mensuel').select('*').gte('mois',ms[0]).lte('mois',ms[12]),
+    sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle()]);
+  let si=0;if(sp){const {data:x}=await sb.from('previsions').select('montant').eq('poste_id',sp.id).eq('mois',ms[0]).maybeSingle();si=x?+x.montant:0}
+  $('si').value=si||'';
+  const val={};for(const x of v||[]){if(x.groupe==='Solde')continue;const k=x.mois;val[k]??={};const n=+x.reel?+x.reel:+x.prevu;
+    const g=x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'p:'+x.nom:'dec';val[k][g]=(val[k][g]||0)+n}
+  const projets=postes.filter(p=>p.groupe==='Construction').map(p=>p.nom);
+  const c=n=>n?Math.round(n).toLocaleString('fr-FR'):'–';
+  $('ph').innerHTML='<tr><th>Mois</th>'+ms.map(m=>`<th>${MOIS[+m.slice(5,7)-1]}-${m.slice(2,4)}</th>`).join('')+'</tr>';
+  let solde=si;const rows={ini:[],enc:[],dec:[],remb:[],prj:[],fin:[]},pl={};projets.forEach(n=>pl[n]=[]);
+  for(const m of ms){const x=val[m]||{};rows.ini.push(solde);const e=x.enc||0,de=x.dec||0,r=x.remb||0;let pt=0;
+    for(const n of projets){const a=x['p:'+n]||0;pl[n].push(a);pt+=a}
+    rows.enc.push(e);rows.dec.push(-de);rows.remb.push(-r);rows.prj.push(-pt);solde+=e-de-r-pt;rows.fin.push(solde)}
+  const L=(t,a,cl='')=>`<tr class="${cl}"><td>${esc(t)}</td>${a.map(n=>`<td class="${n<0?'neg':''}">${c(n)}</td>`).join('')}</tr>`;
+  $('pb').innerHTML=L('Solde initial',rows.ini,'tot')+L('Encaissement',rows.enc)+L('Décaissement',rows.dec)+L('Remboursement',rows.remb)
+    +projets.map(n=>L(n,pl[n].map(a=>-a))).join('')+L('PROJETS',rows.prj,'tot')+L('Solde final',rows.fin,'fin');
+}
+$('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
+  if(!sp){const r=await sb.from('postes').insert({nom:'Solde de départ',type:'recette',groupe:'Solde',ordre:0,actif:false}).select('id').single();sp=r.data}
+  await sb.from('previsions').upsert({poste_id:sp.id,mois:$('mois').value+'-01',montant:+$('si').value||0});plan()});
 function finMois(m){const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
 $('mois').addEventListener('change',charger);
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('msg').textContent='Connexion…';
