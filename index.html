@@ -116,7 +116,7 @@ async function plan(){
   let si=0;if(sp){const {data:x}=await sb.from('previsions').select('montant').eq('poste_id',sp.id).eq('mois',ms[0]).maybeSingle();si=x?+x.montant:0}
   $('si').value=si||'';
   const det={};for(const x of v||[]){if(x.groupe==='Solde')continue;const n=+x.reel?+x.reel:+x.prevu;(det[x.poste_id]??={})[x.mois]=n}
-  const c=n=>n?Math.round(n).toLocaleString('fr-FR'):'–', sum=(ps,m)=>ps.reduce((t,p)=>t+((det[p.id]||{})[m]||0),0);
+  const c=n=>n?(n<0?'('+Math.round(-n).toLocaleString('fr-FR')+')':Math.round(n).toLocaleString('fr-FR')):'–', sum=(ps,m)=>ps.reduce((t,p)=>t+((det[p.id]||{})[m]||0),0);
   const R=postes.filter(p=>cat(p)==='enc'),V=postes.filter(p=>cat(p)==='var'),F=postes.filter(p=>cat(p)==='fix'),RB=postes.filter(p=>cat(p)==='remb'),I=postes.filter(p=>cat(p)==='prj');
   $('per').textContent='Période : '+MOIS[+ms[0].slice(5,7)-1]+' '+ms[0].slice(0,4)+' – '+MOIS[+ms[12].slice(5,7)-1]+' '+ms[12].slice(0,4);
   $('ph').innerHTML='<tr><th>Rubriques</th>'+ms.map(m=>`<th>${MOIS[+m.slice(5,7)-1]}-${m.slice(2,4)}</th>`).join('')+'</tr>';
