@@ -139,7 +139,7 @@ let MS=[];async function rub(){const d0=$('mois').value+'-01',ms=[];MS=ms;let d=
   $('rh').innerHTML='<tr><th rowspan="2" style="text-align:left">Poste</th>'+ms.map(m=>`<th>${lm(m)}</th>`).join('')+'<th rowspan="2"></th></tr><tr>'+ms.map(()=>`<th>${lab}</th>`).join('')+'</tr>';
   const tot=ms.map(()=>0);const auto=['ILOA Boutique','Partners'];
   $('rb').innerHTML=ps.map(x=>'<tr><td>'+esc(x.nom)+(aid.has(x.id)||x.nom==='CODE BAR'?' <small style="display:inline;color:#1a7f1a">marge auto</small>':'')+'</td>'+ms.map((m,i)=>{const n=(g[x.id]||{})[m]||0;tot[i]+=n;
-    return (mode==='reel'&&auto.includes(x.nom))||aid.has(x.id)||x.nom==='CODE BAR'?`<td class="ro" title="Marge automatique">${nb(n)||'–'}</td>`:`<td><input inputmode="numeric" data-${mode==='prevu'?'p':'r'}="${x.id}" data-mo="${m}" class="${mode==='reel'&&n?'ok':''}" value="${nb(n)}" placeholder="–"></td>`}).join('')
+    return (mode==='reel'&&auto.includes(x.nom))||aid.has(x.id)||x.nom==='CODE BAR'?`<td class="ro" title="Marge automatique" data-mo="${m}"><span>${nb(n)||'–'}</span></td>`:`<td><input inputmode="numeric" data-${mode==='prevu'?'p':'r'}="${x.id}" data-mo="${m}" class="${mode==='reel'&&n?'ok':''}" value="${nb(n)}" placeholder="–"></td>`}).join('')
     +`<td><button type="button" class="del" data-d="${x.id}" aria-label="Supprimer ${esc(x.nom)}">🗑</button></td></tr>`).join('')||'<tr><td>Aucun poste.</td></tr>';
   $('rf').innerHTML='<tr><td>Total mensuel</td>'+tot.map(n=>`<td>${nb(n)||'–'}</td>`).join('')+'<td></td></tr>';
   $('tl').textContent='Total '+lab.toLowerCase()+' ('+lm(ms[0])+' – '+lm(ms[12])+')';$('tp').textContent=fmt(tot.reduce((a,b)=>a+b,0));}
@@ -149,7 +149,7 @@ $('rb').addEventListener('change',async e=>{const t=e.target,m=t.dataset.mo||$('
   $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';VC={};if(r&&r.error)return;
   const f=v=>v?Math.round(v).toLocaleString('fr-FR'):'';
   if(t.dataset.p)document.querySelectorAll(`#rb input[data-p="${t.dataset.p}"]`).forEach(x=>{if(x.dataset.mo>=m)x.value=f(n)});else t.value=f(n);
-  const cols=MS.map(mo=>[...document.querySelectorAll(`#rb [data-mo="${mo}"]`)].reduce((a,x)=>a+(+String(x.value).replace(/[^\d-]/g,'')||0),0));
+  const cols=MS.map(mo=>[...document.querySelectorAll(`#rb [data-mo="${mo}"]`)].reduce((a,x)=>a+(+String(x.value??x.textContent).replace(/[^\d-]/g,'')||0),0));
   [...document.querySelectorAll('#rf td')].slice(1,-1).forEach((td,i)=>td.textContent=f(cols[i])||'–');$('tp').textContent=fmt(cols.reduce((a,b)=>a+b,0))});
 $('rb').addEventListener('click',async e=>{const id=e.target.closest('[data-d]')?.dataset.d;if(!id)return;
   const nom=postes.find(x=>x.id==id)?.nom;if(!confirm('Supprimer le poste « '+nom+' » ? Ses montants passés restent conservés.'))return;
