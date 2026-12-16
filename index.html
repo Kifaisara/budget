@@ -67,7 +67,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 #plan td.neg{color:#c0141f}#plan .det td.neg,#plan .dec td.neg{color:inherit}#plan .ini td.neg{color:#c0141f}</style>
 <section id="plan" class="hid"><div class="hd"><h2>Budget de trésorerie <span style="font-weight:400">(en Ar)</span></h2><small id="per"></small></div>
 <div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis" style="color:#14213d">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
-<div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div></section>
+<div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div><div class="hd" style="border-bottom-width:3px;margin-top:14px"><h2 style="font-size:18px">Détail par poste</h2></div><div class="scroll"><table><thead id="dh"></thead><tbody id="db"></tbody></table></div></section>
 <style>#rub{max-width:none;margin:12px auto;background:#fff;color:#14213d;border-radius:18px;box-shadow:0 8px 28px #071c4722;padding:18px}
 #rub .tt{display:flex;align-items:center;gap:12px;margin-bottom:12px}#rub .tt i{width:46px;height:46px;border-radius:12px;background:#eef2f9;display:grid;place-items:center}#rub .tt svg{width:26px;height:26px;stroke:#e0a90f;fill:none;stroke-width:2.2}
 #rub h2{font-size:26px;margin:0;color:#0b1f4a}#rub table{border-collapse:separate;border-spacing:0 6px;width:100%}
@@ -127,10 +127,14 @@ async function plan(){
   const L=(t,a,cl='')=>`<tr class="${cl}"><td>${esc(t)}</td>${a.map(n=>`<td class="${n<0?'neg':''}">${c(n)}</td>`).join('')}</tr>`;
   const row=ps=>ms.map(m=>sum(ps,m)),neg=a=>a.map(n=>-n),ini=[],fin=[];let solde=si;
   for(const m of ms){ini.push(solde);solde+=sum(R,m)-sum(V,m)-sum(F,m)-sum(RB,m)-sum(I,m);fin.push(solde)}
-  const totD=ms.map(m=>-(sum(V,m)+sum(F,m)+sum(RB,m)+sum(I,m)));
+  const totD=ms.map(m=>-(sum(V,m)+sum(F,m)+sum(RB,m))),fx=row(R).map((e,i)=>e+totD[i]);
+  const dl=(t,ps,sg,cl)=>L(t,sg<0?neg(row(ps)):row(ps),cl)+ps.map(p=>{const a=ms.map(m=>(det[p.id]||{})[m]||0);return a.some(Boolean)?L(p.nom,sg<0?neg(a):a,'det'):''}).join('');
   $('pb').innerHTML=L('Solde début de période',ini,'ini')+L('Encaissements',row(R),'enc')
-    +L('Charges variables',neg(row(V)),'det')+L('Charges fixes',neg(row(F)),'det')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?L('Remboursements',neg(row(RB)),'det'):'')+L('Investissements',neg(row(I)),'det')
-    +L('Total décaissements',totD,'dec')+L('Flux net du mois',row(R).map((e,i)=>e+totD[i]),'net')+L('Solde final de période',fin,'fin');
+    +L('Charges variables',neg(row(V)),'det')+L('Charges fixes',neg(row(F)),'det')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?L('Remboursements',neg(row(RB)),'det'):'')
+    +L('Total décaissements',totD,'dec')+L("Flux net d'exploitation",fx,'net')
+    +L('Investissements (projets)',neg(row(I)),'inv')+L('Solde final de période',fin,'fin');
+  $('dh').innerHTML=$('ph').innerHTML.replace('Rubriques','Détail par poste');
+  $('db').innerHTML=dl('Encaissements',R,1,'enc')+dl('Charges variables',V,-1,'dec')+dl('Charges fixes',F,-1,'dec')+dl('Remboursements',RB,-1,'dec')+dl('Investissements (projets)',I,-1,'inv');
 }
 $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
   if(!sp){const r=await sb.from('postes').insert({nom:'Solde de départ',type:'recette',groupe:'Solde',ordre:0,actif:false}).select('id').single();sp=r.data}
