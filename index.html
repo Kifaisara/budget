@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Budget &amp; Trésorerie</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="Tableau de budget familial mensuel en ariary : prévu, réel et écart par poste, solde du mois. On s'y connecte, choisit un mois, consulte les recettes et dépenses et saisit des mouvements. Style sobre, bande verte, chiffres en grand.">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fihxquwzslgzqivajexg.supabase.co"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mist:light-dark(#eafaf2,#0f2219);--g:#00a862;--r:light-dark(#c62828,#ff7a7a);--line:light-dark(#dfe7e2,#1d3529)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -86,32 +86,18 @@ let postes=[];
 const now=new Date(), pad=n=>String(n).padStart(2,'0');
 $('mois').value=now.getFullYear()+'-'+pad(now.getMonth()+1);
 function show(logged){$('nav').classList.toggle('hid',!logged);$('plan').classList.toggle('hid',!logged);$('login').classList.toggle('hid',logged);$('out').classList.toggle('hid',!logged)}
+let VC={};const vm=(a,b)=>VC[a+b]??=sb.from('v_mensuel').select('*').gte('mois',a).lte('mois',b).then(r=>r.data||[]);
 async function charger(){
-  const m=$('mois').value+'-01';
-  const [{data:p,error:e1},{data:v},{data:mv}]=await Promise.all([
-    sb.from('postes').select('*').eq('actif',true).order('ordre'),
-    sb.from('v_mensuel').select('*').eq('mois',m),
-    sb.from('mouvements').select('id,jour,montant,note,poste_id').eq('source','manuel').gte('jour',m).lt('jour',finMois(m)).order('jour',{ascending:false})]);
-  if(e1||!p.length){$('pb').innerHTML='<tr><td>Accès non autorisé pour ce compte.</td></tr>';return}
-  postes=p; plan(); if(vue!=='tab')rub(); nav(); const byId=Object.fromEntries((v||[]).map(x=>[x.poste_id,x]));
-  let R=0,D=0,Rp=0,Dp=0,html='',g='';
-  for(const x of p){const s=byId[x.id]||{prevu:0,reel:0};const pr=+s.prevu,re=+s.reel;
-    if(x.type==='recette'){R+=re;Rp+=pr}else{D+=re;Dp+=pr}
-    if(x.groupe!==g){g=x.groupe;html+=`<tr class="grp"><td colspan="4">${esc(g)}</td></tr>`}
-    const ec=x.type==='recette'?re-pr:pr-re;
-    html+=`<tr><td>${esc(x.nom)}</td><td>${pr?fmt(pr):''}</td><td>${re?fmt(re):''}</td><td class="${ec<0?'neg':'pos'}">${pr||re?fmt(ec):''}</td></tr>`}
-  const K={enc:[0,0],var:[0,0],fix:[0,0],remb:[0,0],prj:[0,0]};
-  for(const x of p){const s2=byId[x.id]||{prevu:0,reel:0};const k=x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'prj':(x.groupe==='Charges fixes'||FIXE.includes(x.nom))?'fix':'var';K[k][0]+=+s2.reel;K[k][1]+=+s2.prevu}
-  const so=[K.enc[0]-K.var[0]-K.fix[0]-K.remb[0]-K.prj[0],K.enc[1]-K.var[1]-K.fix[1]-K.remb[1]-K.prj[1]];
-  $('kp').innerHTML=[['Encaissements',K.enc],['Charges variables',K.var],['Charges fixes',K.fix],['Remboursements',K.remb],['Projets',K.prj],['Solde du mois',so]]
-    .map(([t,v])=>`<div>${t}<span class="big">${fmt(v[0])}</span><small>Prévu ${fmt(v[1])}</small></div>`).join('');
+  const {data:p,error:e1}=await sb.from('postes').select('*').eq('actif',true).order('ordre');
+  if(e1||!p||!p.length){$('pb').innerHTML='<tr><td>Accès non autorisé pour ce compte.</td></tr>';return}
+  postes=p;VC={};nav();if(vue==='tab')plan();
 }
 
 var MOIS_=0;const MOIS=['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
 async function plan(){
   const d0=$('mois').value+'-01', ms=[];let d=new Date(d0+'T00:00:00');
   for(let i=0;i<13;i++){ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01');d.setMonth(d.getMonth()+1)}
-  const [{data:v},{data:sp}]=await Promise.all([sb.from('v_mensuel').select('*').gte('mois',ms[0]).lte('mois',ms[12]),
+  const [v,{data:sp}]=await Promise.all([vm(ms[0],ms[12]),
     sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle()]);
   let si=0;if(sp){const {data:x}=await sb.from('previsions').select('montant').eq('poste_id',sp.id).eq('mois',ms[0]).maybeSingle();si=x?+x.montant:0}
   $('si').value=si||'';
@@ -130,7 +116,7 @@ async function plan(){
 }
 $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
   if(!sp){const r=await sb.from('postes').insert({nom:'Solde de départ',type:'recette',groupe:'Solde',ordre:0,actif:false}).select('id').single();sp=r.data}
-  await sb.from('previsions').upsert({poste_id:sp.id,mois:$('mois').value+'-01',montant:+$('si').value||0});plan()});
+  await sb.from('previsions').upsert({poste_id:sp.id,mois:$('mois').value+'-01',montant:+$('si').value||0});VC={};plan()});
 
 const FIXE=['Cantine','Bus scolaire','Frais de cours','Ecolage','Connection','Tenue + Boky','Fitaovana'];
 const cat=x=>x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.groupe==='Construction'?'prj':(x.groupe==='Charges fixes'||FIXE.includes(x.nom))?'fix':'var';
@@ -139,15 +125,15 @@ const ICO={tab:'<path d="M3 11l9-7 9 7v9H3z"/>',enc:'<path d="M12 19V5M5 12l7-7 
 const GRP={enc:['recette','Revenus'],var:['depense','Charges variables'],fix:['depense','Charges fixes'],remb:['depense','Remboursements'],prj:['depense','Construction']};
 let vue='tab';
 function nav(){$('nav').innerHTML=RUB.map(([k,t])=>`<button type="button" data-v="${k}" class="${k===vue?'on':''}"><svg viewBox="0 0 24 24">${ICO[k]}</svg>${t}</button>`).join('');
-  $('plan').classList.toggle('hid',vue!=='tab');$('rub').classList.toggle('hid',vue==='tab');if(vue!=='tab')rub()}
-$('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){vue=v;nav()}});
+  $('plan').classList.toggle('hid',vue!=='tab');$('rub').classList.toggle('hid',vue==='tab');if(vue!=='tab')rub();else if(postes.length)plan()}
+$('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!==vue){vue=v;nav()}});
 let mode='prevu';
 $('rub').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m){mode=m;document.querySelectorAll('#rub .md button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));rub()}});
 let MS=[];async function rub(){const d0=$('mois').value+'-01',ms=[];MS=ms;let d=new Date(d0+'T00:00:00');
   for(let i=0;i<13;i++){ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01');d.setMonth(d.getMonth()+1)}
   const lm=m=>MOIS[+m.slice(5,7)-1]+' '+m.slice(0,4), R=RUB.find(r=>r[0]===vue)[1], lab=mode==='prevu'?'Prévu':'Réel';
   $('rt').textContent=R+' – '+(mode==='prevu'?'Prévisions':'Réalisations')+' de '+lm(ms[0])+' à '+lm(ms[12]);$('ri').innerHTML=ICO[vue];
-  const ps=postes.filter(x=>cat(x)===vue);const {data:v}=await sb.from('v_mensuel').select('*').gte('mois',ms[0]).lte('mois',ms[12]);
+  const ps=postes.filter(x=>cat(x)===vue);const v=await vm(ms[0],ms[12]);
   const AUTO=['ILOA Boutique','Partners'],aid=new Set(postes.filter(x=>AUTO.includes(x.nom)).map(x=>x.id));
   const g={};for(const x of v||[])(g[x.poste_id]??={})[x.mois]=aid.has(x.poste_id)?+x.reel:+x[mode];const nb=n=>n?Math.round(n).toLocaleString('fr-FR'):'';
   $('rh').innerHTML='<tr><th rowspan="2" style="text-align:left">Poste</th>'+ms.map(m=>`<th>${lm(m)}</th>`).join('')+'<th rowspan="2"></th></tr><tr>'+ms.map(()=>`<th>${lab}</th>`).join('')+'</tr>';
@@ -160,7 +146,11 @@ let MS=[];async function rub(){const d0=$('mois').value+'-01',ms=[];MS=ms;let d=
 $('rb').addEventListener('change',async e=>{const t=e.target,m=t.dataset.mo||$('mois').value+'-01',n=+String(t.value).replace(/[^\d-]/g,'')||0;let r;
   if(t.dataset.p)r=await sb.from('previsions').upsert(MS.filter(x=>x>=m).map(x=>({poste_id:+t.dataset.p,mois:x,montant:n})));
   else if(t.dataset.r)r=await sb.from('mouvements').upsert({jour:m,poste_id:+t.dataset.r,montant:n,source:'manuel',ext_key:'manuel|'+t.dataset.r+'|'+m,note:'Saisie mensuelle'},{onConflict:'ext_key'});
-  $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';charger()});
+  $('rmsg').textContent=r&&r.error?'Erreur : '+r.error.message:'Enregistré.';VC={};if(r&&r.error)return;
+  const f=v=>v?Math.round(v).toLocaleString('fr-FR'):'';
+  if(t.dataset.p)document.querySelectorAll(`#rb input[data-p="${t.dataset.p}"]`).forEach(x=>{if(x.dataset.mo>=m)x.value=f(n)});else t.value=f(n);
+  const cols=MS.map(mo=>[...document.querySelectorAll(`#rb [data-mo="${mo}"]`)].reduce((a,x)=>a+(+String(x.value).replace(/[^\d-]/g,'')||0),0));
+  [...document.querySelectorAll('#rf td')].slice(1,-1).forEach((td,i)=>td.textContent=f(cols[i])||'–');$('tp').textContent=fmt(cols.reduce((a,b)=>a+b,0))});
 $('rb').addEventListener('click',async e=>{const id=e.target.closest('[data-d]')?.dataset.d;if(!id)return;
   const nom=postes.find(x=>x.id==id)?.nom;if(!confirm('Supprimer le poste « '+nom+' » ? Ses montants passés restent conservés.'))return;
   const {error}=await sb.from('postes').update({actif:false}).eq('id',id);$('rmsg').textContent=error?'Erreur : '+error.message:'Poste supprimé.';charger()});
@@ -168,7 +158,7 @@ $('np').addEventListener('submit',async e=>{e.preventDefault();const [type,group
   const nom=$('npn').value.trim();const {data:ex}=await sb.from('postes').select('id').eq('nom',nom).maybeSingle();
   const {error}=ex?await sb.from('postes').update({type,groupe,actif:true}).eq('id',ex.id):await sb.from('postes').insert({nom,type,groupe,ordre:99});$('rmsg').textContent=error?'Erreur : '+error.message:'Poste ajouté.';$('npn').value='';charger()});
 function finMois(m){const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
-$('mois').addEventListener('change',charger);
+$('mois').addEventListener('change',()=>{VC={};nav()});
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('msg').textContent='Connexion…';
   const {error}=await sb.auth.signInWithPassword({email:mail(),password:mdp()});
   $('msg').textContent=error?'Erreur : '+error.message:''});
@@ -177,5 +167,5 @@ $('signup').addEventListener('click',async()=>{const r=await fetch('https://fihx
 $('out').addEventListener('click',()=>sb.auth.signOut());
 
 
-sb.auth.onAuthStateChange((_e,s)=>{show(!!s);if(s)charger()});
+sb.auth.onAuthStateChange((ev,s)=>{show(!!s);if(s&&ev!=='TOKEN_REFRESHED')charger()});
 }</script></body></html>
