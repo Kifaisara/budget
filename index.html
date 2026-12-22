@@ -159,14 +159,14 @@ let MS=[];async function rub(){const d0=$('mois').value+'-01',ms=[];MS=ms;let d=
   if(MOB.matches){const mi=Math.max(0,MS.indexOf($('mois').value+'-01')),m=ms[mi];let t=0;
     $('rh').innerHTML='';$('rf').innerHTML='';
     $('rb').innerHTML='<tr><td style="padding:0;background:none"><div class="mob"><div class="ms"><button type="button" data-step="-1" aria-label="Mois précédent">‹</button><span>'+lm(m)+'</span><button type="button" data-step="1" aria-label="Mois suivant">›</button></div>'
-      +ps.map(x=>{const n=(g[x.id]||{})[m]||0;t+=n;const au=aid.has(x.id)||x.nom==='CODE BAR';
+      +ps.map(x=>{const n=(g[x.id]||{})[m]||0;t+=n;const au=aid.has(x.id)||['CODE BAR','Dépense codebar'].includes(x.nom);
         return `<div class="it"><b>${esc(x.nom)}</b>${au?`<span class="au" data-mo="${m}">${nb(n)||'–'}</span>`:`<input inputmode="numeric" data-p="${x.id}" data-mo="${m}" value="${nb(n)}" placeholder="–">`}<button type="button" class="del" data-d="${x.id}" aria-label="Supprimer ${esc(x.nom)}">🗑</button></div>`}).join('')
       +'<div class="mt"><span>Total '+lm(m)+'</span><span id="mtot">'+(nb(t)||'0')+' Ar</span></div></div></td></tr>';
     $('tl').textContent='Total prévu sur 13 mois';$('tp').textContent=fmt(ms.reduce((a,mo)=>a+ps.reduce((b,x)=>b+((g[x.id]||{})[mo]||0),0),0));return}
   $('rh').innerHTML='<tr><th rowspan="2" style="text-align:left">Poste</th>'+ms.map(m=>`<th>${lm(m)}</th>`).join('')+'<th rowspan="2"></th></tr><tr>'+ms.map(()=>`<th>${lab}</th>`).join('')+'</tr>';
   const tot=ms.map(()=>0);const auto=['ILOA Boutique','Partners'];
-  $('rb').innerHTML=ps.map(x=>'<tr><td>'+esc(x.nom)+(aid.has(x.id)||x.nom==='CODE BAR'?' <small style="display:inline;color:#1a7f1a">marge auto</small>':'')+'</td>'+ms.map((m,i)=>{const n=(g[x.id]||{})[m]||0;tot[i]+=n;
-    return (mode==='reel'&&auto.includes(x.nom))||aid.has(x.id)||x.nom==='CODE BAR'?`<td class="ro" title="Marge automatique" data-mo="${m}"><span>${nb(n)||'–'}</span></td>`:`<td><input inputmode="numeric" data-${mode==='prevu'?'p':'r'}="${x.id}" data-mo="${m}" class="${mode==='reel'&&n?'ok':''}" value="${nb(n)}" placeholder="–"></td>`}).join('')
+  $('rb').innerHTML=ps.map(x=>'<tr><td>'+esc(x.nom)+(aid.has(x.id)||['CODE BAR','Dépense codebar'].includes(x.nom)?' <small style="display:inline;color:#1a7f1a">marge auto</small>':'')+'</td>'+ms.map((m,i)=>{const n=(g[x.id]||{})[m]||0;tot[i]+=n;
+    return (mode==='reel'&&auto.includes(x.nom))||aid.has(x.id)||['CODE BAR','Dépense codebar'].includes(x.nom)?`<td class="ro" title="Marge automatique" data-mo="${m}"><span>${nb(n)||'–'}</span></td>`:`<td><input inputmode="numeric" data-${mode==='prevu'?'p':'r'}="${x.id}" data-mo="${m}" class="${mode==='reel'&&n?'ok':''}" value="${nb(n)}" placeholder="–"></td>`}).join('')
     +`<td><button type="button" class="del" data-d="${x.id}" aria-label="Supprimer ${esc(x.nom)}">🗑</button></td></tr>`).join('')||'<tr><td>Aucun poste.</td></tr>';
   $('rf').innerHTML='<tr><td>Total mensuel</td>'+tot.map(n=>`<td>${nb(n)||'–'}</td>`).join('')+'<td></td></tr>';
   $('tl').textContent='Total '+lab.toLowerCase()+' ('+lm(ms[0])+' – '+lm(ms[12])+')';$('tp').textContent=fmt(tot.reduce((a,b)=>a+b,0));}
