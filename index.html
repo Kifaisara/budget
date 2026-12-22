@@ -16,12 +16,17 @@ button{background:var(--g);color:#fff;border:0;font-weight:600;cursor:pointer}bu
 .neg{color:var(--r)}.pos{color:var(--g)}.hid{display:none!important}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
 
-@media(max-width:700px){
+.ml{display:none}@media(max-width:700px){
  .band main{padding:8px 10px}.band h1{font-size:18px}.band h1 svg{width:20px;height:20px}#out{min-height:36px;padding:4px 10px;font-size:14px}.band #mois{min-height:38px;font-size:15px}
  .nav{position:fixed!important;display:grid!important;left:0;right:0;bottom:0;z-index:50;background:#071c47;border-top:2px solid #f2c230;padding:4px 2px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:0}
  .nav button,.nav button[data-v=tab]{flex-direction:column!important;gap:2px!important;font-size:10.5px!important;padding:4px 1px!important;min-height:54px!important;border-radius:10px!important;font-weight:700!important;margin:0!important;letter-spacing:0!important;border:0!important;min-width:0!important}.nav button svg{width:22px;height:22px}
  .nav button[data-v=tab]:not(.on){background:transparent!important}
  body{padding-bottom:72px}
+ .dk{display:none}.ml{display:grid;gap:6px;padding:10px;background:#fff}
+ .ml .ms{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.ml .ms button{background:#eef2f9;color:#0b1f4a;min-height:44px;width:52px;font-size:22px}.ml .ms span{font-weight:700;font-size:18px;color:#0b1f4a}
+ .ml .li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;background:#f7f9fd;font-size:15px;color:#14213d}.ml .li b{font-variant-numeric:tabular-nums;font-size:16px}
+ .ml .sub{padding-left:24px;font-size:14px}.ml .ini{background:#fde9a6;font-weight:700}.ml .enc{background:#dbe8fb;color:#0b3a8a;font-weight:700}.ml .dec{background:#f9d6d8;color:#8a1020;font-weight:700}
+ .ml .net{background:#eef7ee;color:#14532d;font-weight:700}.ml .inv{background:#dbe8fb;font-weight:700}.ml .fin{background:#0b1f4a;color:#f3c63f;font-weight:700;font-size:17px}.ml .neg{color:#c0141f}.ml .sub .neg,.ml .dec .neg,.ml .inv .neg{color:inherit}
  #plan{margin:6px 0 16px!important;border-radius:12px}#plan .hd{padding:8px 12px!important}#plan .hd h2{font-size:16px!important}#plan .hd small{font-size:12px}#plan .sd{font-size:12px;padding:6px 10px!important}#plan .sd input{width:130px!important;min-height:38px}#plan .sd button{min-height:38px;padding:4px 10px}#plan .sd small{display:none} #plan table{min-width:calc(124px + 13 * 96px)!important;width:auto!important;font-size:12.5px!important;table-layout:fixed}#plan th,#plan td{width:96px!important;padding:6px 6px!important}#plan th:first-child,#plan td:first-child{width:124px!important;min-width:124px;white-space:normal;line-height:1.2;box-shadow:2px 0 4px #0b1f4a22}#plan .fin{font-size:13px!important}#plan .det td:first-child{padding-left:12px!important}
  #rub{padding:12px;margin:8px 0;border-radius:14px}#rub h2{font-size:18px}#rub .tt i{width:36px;height:36px}
  .mob{display:grid;gap:8px}.mob .it{display:grid;grid-template-columns:minmax(0,1fr) 130px 40px;gap:8px;align-items:center;background:#f7f9fd;border-radius:12px;padding:8px 10px}
@@ -67,7 +72,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 #plan td.neg{color:#c0141f}#plan .det td.neg,#plan .dec td.neg{color:inherit}#plan .ini td.neg{color:#c0141f}</style>
 <section id="plan" class="hid"><div class="hd"><h2>Budget de trésorerie <span style="font-weight:400">(en Ar)</span></h2><small id="per"></small></div>
 <div class="sd"><label for="si">Solde au début du mois choisi</label><input type="number" id="si" step="1" style="width:180px"><button class="alt" id="sis" style="color:#14213d">Enregistrer</button><small>Réel si saisi, sinon prévu.</small></div>
-<div class="scroll"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div></section>
+<div class="scroll dk"><table><thead id="ph"></thead><tbody id="pb"></tbody></table></div><div id="ml" class="ml"></div></section>
 <style>#rub{max-width:none;margin:12px auto;background:#fff;color:#14213d;border-radius:18px;box-shadow:0 8px 28px #071c4722;padding:18px}
 #rub .tt{display:flex;align-items:center;gap:12px;margin-bottom:12px}#rub .tt i{width:46px;height:46px;border-radius:12px;background:#eef2f9;display:grid;place-items:center}#rub .tt svg{width:26px;height:26px;stroke:#e0a90f;fill:none;stroke-width:2.2}
 #rub h2{font-size:26px;margin:0;color:#0b1f4a}#rub table{border-collapse:separate;border-spacing:0 6px;width:100%}
@@ -112,7 +117,7 @@ async function charger(){
 }
 
 var MOIS_=0;const MOIS=['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
-async function plan(){
+let pk=0;async function plan(){
   const d0=$('mois').value+'-01', ms=[];let d=new Date(d0+'T00:00:00');
   for(let i=0;i<13;i++){ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01');d.setMonth(d.getMonth()+1)}
   const [v,{data:sp}]=await Promise.all([vm(ms[0],ms[12]),
@@ -133,7 +138,13 @@ async function plan(){
     +L('Charges variables',neg(row(V)),'det')+L('Charges fixes',neg(row(F)),'det')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?L('Remboursements',neg(row(RB)),'det'):'')
     +L('Total décaissements',totD,'dec')+L("Flux net d'exploitation",fx,'net')
     +dl('Investissements (projets)',I,-1,'inv')+L('Solde final de période',fin,'fin');
+  if(MOB.matches){const k=Math.min(12,Math.max(0,pk));const v=a=>a[k],it=(t,n,cl='')=>`<div class="li ${cl}"><span>${esc(t)}</span><b class="${n<0?'neg':''}">${c(n)}</b></div>`;
+    const inv=I.filter(p=>(det[p.id]||{})[ms[k]]).map(p=>it(p.nom,-((det[p.id]||{})[ms[k]]||0),'sub')).join('');
+    $('ml').innerHTML=`<div class="ms"><button type="button" data-pk="-1" aria-label="Mois précédent">‹</button><span>${MOIS[+ms[k].slice(5,7)-1]} ${ms[k].slice(0,4)}</span><button type="button" data-pk="1" aria-label="Mois suivant">›</button></div>`
+      +it('Solde début',v(ini),'ini')+it('Encaissements',v(row(R)),'enc')+it('Charges variables',-v(row(V)),'sub')+it('Charges fixes',-v(row(F)),'sub')+(v(row(RB))?it('Remboursements',-v(row(RB)),'sub'):'')
+      +it('Total décaissements',v(totD),'dec')+it("Flux net d'exploitation",v(fx),'net')+it('Investissements',-v(row(I)),'inv')+inv+it('Solde final',v(fin),'fin');}
 }
+$('ml').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b){pk+=+b.dataset.pk;plan()}});
 $('sis').addEventListener('click',async()=>{let {data:sp}=await sb.from('postes').select('id').eq('nom','Solde de départ').maybeSingle();
   if(!sp){const r=await sb.from('postes').insert({nom:'Solde de départ',type:'recette',groupe:'Solde',ordre:0,actif:false}).select('id').single();sp=r.data}
   await sb.from('previsions').upsert({poste_id:sp.id,mois:$('mois').value+'-01',montant:+$('si').value||0});VC={};plan()});
