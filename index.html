@@ -143,10 +143,10 @@ const cat=x=>x.type==='recette'?'enc':x.groupe==='Remboursements'?'remb':x.group
 const MOB=matchMedia('(max-width:700px)');const RUB=[['tab','BUDGET'],['enc','Encaissements'],['var','Charges variables'],['fix','Charges fixes'],['remb','Remboursements'],['prj','Projets']];const COURT={enc:'Entrées',var:'Variables',fix:'Fixes',remb:'Rembours.',prj:'Projets',tab:'BUDGET'};
 const ICO={tab:'<path d="M3 11l9-7 9 7v9H3z"/>',enc:'<path d="M12 19V5M5 12l7-7 7 7"/>',var:'<path d="M3 17l6-6 4 4 8-8"/>',fix:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',remb:'<path d="M3 10l9-6 9 6M5 10v9M19 10v9M9 10v9M15 10v9M3 21h18"/>',prj:'<path d="M9 4h6v3H9zM6 6H5v15h14V6h-1M9 14l2 2 4-4"/>'};
 const GRP={enc:['recette','Revenus'],var:['depense','Charges variables'],fix:['depense','Charges fixes'],remb:['depense','Remboursements'],prj:['depense','Construction']};
-let vue='tab';
+let vue=(()=>{const h=location.hash.slice(1);return ['tab','enc','var','fix','remb','prj'].includes(h)?h:'tab'})();
 function nav(){$('nav').innerHTML=RUB.map(([k,t])=>`<button type="button" data-v="${k}" class="${k===vue?'on':''}"><svg viewBox="0 0 24 24">${ICO[k]}</svg>${MOB.matches?COURT[k]:t}</button>`).join('');
   $('plan').classList.toggle('hid',vue!=='tab');$('rub').classList.toggle('hid',vue==='tab');if(vue!=='tab')rub();else if(postes.length)plan()}
-$('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!==vue){vue=v;nav()}});
+$('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v&&v!==vue){vue=v;history.replaceState(null,'','#'+v);nav()}});
 let mode='prevu';
 $('rub').addEventListener('click',e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(m){mode=m;document.querySelectorAll('#rub .md button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));rub()}});
 let MS=[];async function rub(){const d0=$('mois').value+'-01',ms=[];MS=ms;let d=new Date(d0+'T00:00:00');
