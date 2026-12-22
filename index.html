@@ -136,7 +136,7 @@ let pk=0;async function plan(){
   const dl=(t,ps,sg,cl)=>L(t,sg<0?neg(row(ps)):row(ps),cl)+ps.map(p=>{const a=ms.map(m=>(det[p.id]||{})[m]||0);return a.some(Boolean)?L(p.nom,sg<0?neg(a):a,'det'):''}).join('');
   $('pb').innerHTML=L('Solde début de période',ini,'ini')+L('Encaissements',row(R),'enc')
     +L('Charges variables',neg(row(V)),'det')+L('Charges fixes',neg(row(F)),'det')
-    +L('Total décaissements',totD,'dec')+L("Flux net d'exploitation",fx,'net')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?dl('Remboursements',RB,-1,'dec'):'')
+    +L('Total décaissements',totD,'dec')+L("Flux net d'exploitation",fx,'net')+(RB.some(p=>ms.some(m=>(det[p.id]||{})[m]))?L('Remboursements',neg(row(RB)),'dec'):'')
     +dl('Investissements (projets)',I,-1,'inv')+L('Solde final de période',fin,'fin');
   if(MOB.matches){const k=Math.min(12,Math.max(0,pk));const v=a=>a[k],it=(t,n,cl='')=>`<div class="li ${cl}"><span>${esc(t)}</span><b class="${n<0?'neg':''}">${c(n)}</b></div>`;
     const inv=I.filter(p=>(det[p.id]||{})[ms[k]]).map(p=>it(p.nom,-((det[p.id]||{})[ms[k]]||0),'sub')).join('');
